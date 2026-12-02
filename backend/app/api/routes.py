@@ -6,7 +6,7 @@ from ..schemas.restaurant_query import RestaurantQuery
 from ..services.restaurant_service import RestaurantService
 from ..schemas.menu_item import MenuItem
 from ..schemas.menu_item_request import MenuItemCreate, MenuItemUpdate
-from ..schemas.restaurant_request import RestaurantCreate, RestaurantUpdate
+from ..schemas.restaurant_request import RestaurantCreate, RestaurantStatusUpdate, RestaurantUpdate
 from ..core.exceptions import DuplicateRestaurantError, RestaurantNotFoundError, DuplicateEmailError, CustomerNotFoundError, CustomerDeactivatedError, InvalidCredentialsError, MenuItemNotFoundError, MenuItemUnavailableError, DifferentRestaurantError, CartQuantityError, CartItemNotFoundError
 from ..schemas.customer import Customer, CustomerResponse
 from ..schemas.error import ErrorResponse
@@ -179,6 +179,28 @@ def create_routes(api: FastAPI | APIRouter):
 
         except DuplicateRestaurantError as e:
             raise HTTPException(status_code=409, detail=str(e))
+
+    @api.patch(
+        "/restaurants/{restaurant_id}/status",
+        response_model=Restaurant,
+        summary="Activate or deactivate a restaurant",
+        responses={
+            401: {"model": ErrorResponse, "description": "Authentication required"},
+            403: {"model": ErrorResponse, "description": "Restaurant owner required"},
+            404: {"description": "No restaurant has this id"},
+        },
+    )
+    def update_restaurant_status(
+        restaurant_id: str,
+        request: RestaurantStatusUpdate,
+        _: Customer = Depends(require_restaurant_owner),
+        restaurant_service: RestaurantService = Depends(get_restaurant_service),
+    ):
+        try:
+            return restaurant_service.set_restaurant_active(restaurant_id, request.isActive)
+
+        except RestaurantNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e))
 
 
     @api.post(

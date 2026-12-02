@@ -41,3 +41,9 @@ class RestaurantUpdate(BaseModel):
         if all(value is None for value in self.model_dump().values()):
             raise ValueError("At least one field must be provided")
         return self
+
+
+class RestaurantStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    isActive: bool

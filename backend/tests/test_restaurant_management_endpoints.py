@@ -56,10 +56,41 @@ def test_restaurant_is_tied_to_creator_and_other_owner_cannot_manage(owner_clien
     assert response.status_code == 403
 
 
+def test_owner_can_deactivate_and_reactivate_their_restaurant(owner_client):
+    created = owner_client.post("/api/v1/restaurants", json=new_restaurant()).json()
+    status_url = f"/api/v1/restaurants/{created['id']}/status"
+
+    deactivated = owner_client.patch(status_url, json={"isActive": False})
+
+    assert deactivated.status_code == 200
+    assert deactivated.json()["isActive"] is False
+    assert owner_client.get(f"/api/v1/restaurants/{created['id']}").status_code == 404
+
+    reactivated = owner_client.patch(status_url, json={"isActive": True})
+
+    assert reactivated.status_code == 200
+    assert reactivated.json()["isActive"] is True
+    assert owner_client.get(f"/api/v1/restaurants/{created['id']}").status_code == 200
+
+
+def test_different_owner_cannot_change_restaurant_status(owner_client):
+    created = owner_client.post("/api/v1/restaurants", json=new_restaurant()).json()
+    other_owner = client_as("owner", "another-owner")
+
+    response = other_owner.patch(
+        f"/api/v1/restaurants/{created['id']}/status",
+        json={"isActive": False},
+    )
+
+    assert response.status_code == 403
+    assert get_restaurant_service().get_restaurant_by_id(created["id"]).isActive is True
+
+
 @pytest.mark.parametrize(
     "method,path,body",
     [
         ("patch", "/api/v1/restaurants/NwYJoaOHusWdiqXpM7mQH", {"name": "Unauthorized edit"}),
+        ("patch", "/api/v1/restaurants/NwYJoaOHusWdiqXpM7mQH/status", {"isActive": False}),
         (
             "post",
             "/api/v1/restaurants/NwYJoaOHusWdiqXpM7mQH/menu-items",
@@ -199,6 +230,7 @@ def test_update_into_duplicate_returns_409(owner_client):
     [
         ("post", "/api/v1/restaurants", new_restaurant()),
         ("patch", "/api/v1/restaurants/NwYJoaOHusWdiqXpM7mQH", {"telephone": "+1-250-555-0199"}),
+        ("patch", "/api/v1/restaurants/NwYJoaOHusWdiqXpM7mQH/status", {"isActive": False}),
         (
             "post",
             "/api/v1/restaurants/NwYJoaOHusWdiqXpM7mQH/menu-items",

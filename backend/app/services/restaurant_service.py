@@ -91,6 +91,19 @@ class RestaurantService:
 
         return restaurant
 
+    def set_restaurant_active(self, restaurant_id: str, is_active: bool) -> Restaurant:
+        with self.repository.lock():
+            restaurants = self.repository.get_all_restaurants()
+            restaurant = next((r for r in restaurants if r.id == restaurant_id), None)
+
+            if restaurant is None:
+                raise RestaurantNotFoundError(f"Restaurant with id '{restaurant_id}' is not found")
+
+            restaurant.isActive = is_active
+            self.repository.save_restaurants(restaurants)
+
+        return restaurant
+
     def menu_items_by_id(self) -> dict[str, tuple[str, MenuItem]]:
         """Maps each menu item id to (restaurant id, menu item), across all restaurants."""
         menu_items = {}
