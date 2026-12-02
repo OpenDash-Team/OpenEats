@@ -9,6 +9,18 @@ from backend.app.core.security import ALGORITHM, SECRET_KEY, create_access_token
 PASSWORD = "password123"
 
 
+def test_openapi_documents_bearer_authentication_for_swagger(client):
+    schema = client.get("/api/v1/openapi.json").json()
+
+    security_schemes = schema["components"]["securitySchemes"]
+    bearer_scheme = next(
+        name
+        for name, definition in security_schemes.items()
+        if definition.get("type") == "http" and definition.get("scheme") == "bearer"
+    )
+    assert {bearer_scheme: []} in schema["paths"]["/api/v1/customers/me"]["get"]["security"]
+
+
 def register_customer(client, email="auth@example.com", name="Auth Customer"):
     account = {"name": name, "email": email, "password": PASSWORD}
     response = client.post("/api/v1/customers", json=account)
