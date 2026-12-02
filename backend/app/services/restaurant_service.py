@@ -15,7 +15,7 @@ class RestaurantService:
         self.repository: RestaurantRepository = repository
     
     def list_restaurants(self, name=None, has_menu=None, sort_by=None, sort_desc=False):
-        restaurantsList = self.repository.get_all_restaurants()
+        restaurantsList = [restaurant for restaurant in self.repository.get_all_restaurants() if restaurant.isActive]
 
         if name:
             restaurantsList = [r for r in restaurantsList if name.lower() in r.name.lower()]
@@ -42,17 +42,34 @@ class RestaurantService:
     def get_restaurant_by_id(self, restaurant_id: str):
         return self.repository.get_restaurant_by_id(restaurant_id)
 
-    def create_restaurant(self, request: RestaurantCreate) -> Restaurant:
+    def create_restaurant(self, request: RestaurantCreate, owner_id: str) -> Restaurant:
         restaurants = self.repository.get_all_restaurants()
         self._check_not_duplicate(restaurants, request.name, request.address)
 
         # id, type and hasMenu are filled in by the Restaurant model (new restaurants start with no menu)
-        new_restaurant = Restaurant(**request.model_dump())
+        new_restaurant = Restaurant(**request.model_dump(), ownerId=owner_id)
 
         restaurants.append(new_restaurant)
         self.repository.save_restaurants(restaurants)
 
         return new_restaurant
+
+    def deactivate_owned_restaurants(self, owner_id: str) -> None:
+        with self.repository.lock():
+            restaurants = self.repository.get_all_restaurants()
+            owned_restaurants = [
+                restaurant
+                for restaurant in restaurants
+                if restaurant.ownerId == owner_id and restaurant.isActive
+            ]
+
+            if not owned_restaurants:
+                return
+
+            for restaurant in owned_restaurants:
+                restaurant.isActive = False
+
+            self.repository.save_restaurants(restaurants)
 
     def update_restaurant(self, restaurant_id: str, request: RestaurantUpdate) -> Restaurant:
         restaurants = self.repository.get_all_restaurants()
@@ -79,7 +96,7 @@ class RestaurantService:
         menu_items = {}
 
         for restaurant in self.repository.get_all_restaurants():
-            if restaurant.hasMenu is not None:
+            if restaurant.isActive and restaurant.hasMenu is not None:
                 for menu_item in self._all_menu_items(restaurant.hasMenu.hasMenuSection):
                     menu_items[menu_item.id] = (restaurant.id, menu_item)
 

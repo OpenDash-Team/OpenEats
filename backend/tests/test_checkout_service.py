@@ -49,6 +49,19 @@ def test_checkout_rejects_unavailable_item(checkout_setup):
     assert len(carts[0].items) == 1
 
 
+def test_checkout_rejects_disabled_restaurant(checkout_setup):
+    (service, customer, cart_repo, order_repo, restaurant_repo, _) = checkout_setup
+    restaurants = restaurant_repo.get_all_restaurants()
+    restaurants[0].isActive = False
+    restaurant_repo.save_restaurants(restaurants)
+
+    with pytest.raises(CheckoutValidationError, match="no longer available"):
+        service.checkout(customer)
+
+    assert order_repo.get_all_orders() == []
+    assert cart_repo.get_all_carts()[0].status == "active"
+
+
 def test_checkout_keeps_cart_when_order_save_fails(checkout_setup, monkeypatch,):
     (service, customer, cart_repo, order_repo, _, _,) = checkout_setup
 

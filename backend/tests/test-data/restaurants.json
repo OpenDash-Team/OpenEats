@@ -2,6 +2,7 @@
   {
     "type": "Restaurant",
     "id": "NwYJoaOHusWdiqXpM7mQH",
+    "ownerId": "cust0000000000000owner",
     "name": "Starbucks",
     "description": "Coffeehouse offering handcrafted beverages, breakfast, pastries, and light meals.",
     "address": "2401 Crossplex Boulevard, Suite 101, Birmingham, AL 35208",
@@ -110,6 +111,7 @@
   {
     "type": "Restaurant",
     "id": "Rv9MDdp7e0YtwW8sEK7c9",
+    "ownerId": "cust0000000000000owner",
     "name": "Dunkin",
     "description": "Quick-service coffee and baked-goods restaurant serving coffee, donuts, breakfast sandwiches, and snacks.",
     "address": "300 Commons Drive, Birmingham, AL 35209",

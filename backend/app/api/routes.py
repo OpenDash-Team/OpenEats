@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends, APIRouter, Path
 from json import JSONDecodeError
-from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_cart_service, require_owner, get_order_repository
+from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_cart_service, require_owner, require_restaurant_owner, get_order_repository
 from ..schemas.restaurant import Restaurant
 from ..schemas.restaurant_query import RestaurantQuery
 from ..services.restaurant_service import RestaurantService
@@ -23,6 +23,7 @@ from ..services.checkout_service import CheckoutService
 from ..schemas.order import Order
 from ..core.exceptions import CheckoutValidationError, CheckoutPermissionError
 from ..repositories.order_repository import OrderRepository
+
 
 def create_routes(api: FastAPI | APIRouter):
     @api.get("/health")
@@ -54,16 +55,15 @@ def create_routes(api: FastAPI | APIRouter):
         status_code=201,
         responses={
             401: {"model": ErrorResponse, "description": "Authentication required"},
-            403: {"model": ErrorResponse, "description": "Owner role required"},
+            403: {"model": ErrorResponse, "description": "Restaurant owner required"},
         },
     )
     def create_menu_item(
         restaurant_id: str,
         request: MenuItemCreate,
-        _: Customer = Depends(require_owner),
+        _: Customer = Depends(require_restaurant_owner),
+        restaurant_service: RestaurantService = Depends(get_restaurant_service),
     ):
-        restaurant_service = get_restaurant_service()
-
         try:
             return restaurant_service.add_menu_item(restaurant_id=restaurant_id, request=request)
 
@@ -75,17 +75,16 @@ def create_routes(api: FastAPI | APIRouter):
         response_model=MenuItem,
         responses={
             401: {"model": ErrorResponse, "description": "Authentication required"},
-            403: {"model": ErrorResponse, "description": "Owner role required"},
+            403: {"model": ErrorResponse, "description": "Restaurant owner required"},
         },
     )
     def update_menu_item(
         restaurant_id: str,
         menu_item_id: str,
         request: MenuItemUpdate,
-        _: Customer = Depends(require_owner),
+        _: Customer = Depends(require_restaurant_owner),
+        restaurant_service: RestaurantService = Depends(get_restaurant_service),
     ):
-        restaurant_service = get_restaurant_service()
-
         try:
             return restaurant_service.update_menu_item(restaurant_id=restaurant_id, menu_item_id=menu_item_id, request=request)
 
@@ -98,16 +97,15 @@ def create_routes(api: FastAPI | APIRouter):
         status_code=204,
         responses={
             401: {"model": ErrorResponse, "description": "Authentication required"},
-            403: {"model": ErrorResponse, "description": "Owner role required"},
+            403: {"model": ErrorResponse, "description": "Restaurant owner required"},
         },
     )
     def delete_menu_item(
         restaurant_id: str,
         menu_item_id: str,
-        _: Customer = Depends(require_owner),
+        _: Customer = Depends(require_restaurant_owner),
+        restaurant_service: RestaurantService = Depends(get_restaurant_service),
     ):
-        restaurant_service = get_restaurant_service()
-
         try:
             restaurant_service.delete_menu_item(restaurant_id=restaurant_id, menu_item_id=menu_item_id)
 
@@ -122,7 +120,7 @@ def create_routes(api: FastAPI | APIRouter):
     
         try:
             restaurant = restaurant_service.get_restaurant_by_id(restaurant_id)
-            if not restaurant:
+            if not restaurant or not restaurant.isActive:
                 raise HTTPException(status_code=404, detail="Restaurant not found")
             return restaurant
         except JSONDecodeError:
@@ -142,13 +140,13 @@ def create_routes(api: FastAPI | APIRouter):
     )
     def create_restaurant(
         request: RestaurantCreate,
-        _: Customer = Depends(require_owner),
+        current_customer: Customer = Depends(require_owner),
     ):
-        """Creates a new restaurant. The server generates its id, and it starts with no menu."""
+        """Creates a restaurant owned by the signed-in owner. The server generates its id."""
         restaurant_service = get_restaurant_service()
 
         try:
-            return restaurant_service.create_restaurant(request)
+            return restaurant_service.create_restaurant(request, owner_id=current_customer.id)
 
         except DuplicateRestaurantError as e:
             raise HTTPException(status_code=409, detail=str(e))
@@ -160,7 +158,7 @@ def create_routes(api: FastAPI | APIRouter):
         summary="Update a restaurant's information",
         responses={
             401: {"model": ErrorResponse, "description": "Authentication required"},
-            403: {"model": ErrorResponse, "description": "Owner role required"},
+            403: {"model": ErrorResponse, "description": "Restaurant owner required"},
             404: {"description": "No restaurant has this id"},
             409: {"description": "Another restaurant already has the same name and address"},
         },
@@ -168,10 +166,10 @@ def create_routes(api: FastAPI | APIRouter):
     def update_restaurant(
         restaurant_id: str,
         request: RestaurantUpdate,
-        _: Customer = Depends(require_owner),
+        _: Customer = Depends(require_restaurant_owner),
+        restaurant_service: RestaurantService = Depends(get_restaurant_service),
     ):
         """Changes only the fields that are sent. The id and menu can't be changed here."""
-        restaurant_service = get_restaurant_service()
 
         try:
             return restaurant_service.update_restaurant(restaurant_id, request)

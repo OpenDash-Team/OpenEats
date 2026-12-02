@@ -40,40 +40,49 @@ def create_request(**changes):
 # Creating a restaurant
 
 def test_create_restaurant_returns_new_restaurant(service):
-    restaurant = service.create_restaurant(create_request())
+    restaurant = service.create_restaurant(create_request(), owner_id="owner-1")
 
     assert restaurant.name == "Taco Town"
     assert restaurant.address == "789 Pine St"
     assert restaurant.description == ""
     assert restaurant.type == "Restaurant"
+    assert restaurant.ownerId == "owner-1"
+    assert restaurant.isActive is True
     assert restaurant.hasMenu is None
 
 def test_create_restaurant_generates_new_id(service):
-    restaurant = service.create_restaurant(create_request())
+    restaurant = service.create_restaurant(create_request(), owner_id="owner-1")
 
     assert restaurant.id
     assert restaurant.id not in ["1", "2"]
 
 def test_create_restaurant_saves_it_with_existing_restaurants(service, repository):
-    restaurant = service.create_restaurant(create_request())
+    restaurant = service.create_restaurant(create_request(), owner_id="owner-1")
 
     saved = repository.save_restaurants.call_args.args[0]
     assert [r.id for r in saved] == ["1", "2", restaurant.id]
 
 def test_create_duplicate_restaurant_is_rejected(service, repository):
     with pytest.raises(DuplicateRestaurantError):
-        service.create_restaurant(create_request(name="Pizza Palace", address="123 Main St"))
+        service.create_restaurant(create_request(name="Pizza Palace", address="123 Main St"), owner_id="owner-1")
 
     repository.save_restaurants.assert_not_called()
 
 def test_duplicate_check_ignores_case(service):
     with pytest.raises(DuplicateRestaurantError):
-        service.create_restaurant(create_request(name="PIZZA palace", address="123 main st"))
+        service.create_restaurant(create_request(name="PIZZA palace", address="123 main st"), owner_id="owner-1")
 
 def test_same_name_at_different_address_is_allowed(service):
-    restaurant = service.create_restaurant(create_request(name="Pizza Palace", address="999 Elm St"))
+    restaurant = service.create_restaurant(create_request(name="Pizza Palace", address="999 Elm St"), owner_id="owner-1")
 
     assert restaurant.name == "Pizza Palace"
+
+
+def test_list_restaurants_excludes_inactive_restaurants(service, repository):
+    restaurants = repository.get_all_restaurants.return_value
+    restaurants[0].isActive = False
+
+    assert [restaurant.id for restaurant in service.list_restaurants()] == ["2"]
 
 # Updating a restaurant
 

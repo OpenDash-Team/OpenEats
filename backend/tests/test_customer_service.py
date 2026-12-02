@@ -6,10 +6,13 @@ import pytest
 from backend.app.core.exceptions import CustomerDeactivatedError, CustomerNotFoundError, DuplicateEmailError, InvalidCredentialsError
 from backend.app.core.security import hash_password, verify_password
 from backend.app.repositories.customer_repository import CustomerRepository
-from backend.app.schemas.customer import Customer
+from backend.app.repositories.restaurant_repository import RestaurantRepository
+from backend.app.schemas.customer import Customer, CustomerRole
 from backend.app.schemas.customer_request import CustomerCreate, CustomerUpdate
 from backend.app.schemas.login_request import LoginRequest
 from backend.app.services.customer_service import CustomerService
+from backend.app.services.restaurant_service import RestaurantService
+from backend.app.schemas.restaurant import Restaurant
 
 
 def make_service(*customers):
@@ -38,7 +41,7 @@ def test_register_saves_customer_with_hashed_password():
 
     assert customer.hashedPassword != "password123"
     assert verify_password("password123", customer.hashedPassword)
-    assert customer.role == "customer"
+    assert customer.role is CustomerRole.CUSTOMER
     assert customer.isActive is True
     repository.save_customers.assert_called_once_with([customer])
 
@@ -161,6 +164,40 @@ def test_deactivate_unknown_customer_raises():
 
     with pytest.raises(CustomerNotFoundError):
         service.deactivate_customer("missing")
+
+
+def test_deactivating_owner_disables_only_their_restaurants(tmp_path):
+    owner = existing(id="owner-1", role="owner")
+    customer_repository = CustomerRepository(tmp_path / "customers.json")
+    customer_repository.save_customers([owner])
+
+    restaurant_repository = RestaurantRepository(tmp_path / "restaurants.json")
+    restaurant_repository.save_restaurants([
+        Restaurant(
+            id="owned-restaurant",
+            ownerId=owner.id,
+            name="Owner Cafe",
+            address="1 Main St",
+            telephone="+1-250-555-0100",
+            openingHours="Mo-Su 09:00-17:00",
+        ),
+        Restaurant(
+            id="other-restaurant",
+            ownerId="other-owner",
+            name="Other Cafe",
+            address="2 Main St",
+            telephone="+1-250-555-0200",
+            openingHours="Mo-Su 09:00-17:00",
+        ),
+    ])
+    service = CustomerService(customer_repository, RestaurantService(restaurant_repository))
+
+    service.deactivate_customer(owner.id)
+
+    saved_restaurants = restaurant_repository.get_all_restaurants()
+    assert customer_repository.get_customer_by_id(owner.id).isActive is False
+    assert saved_restaurants[0].isActive is False
+    assert saved_restaurants[1].isActive is True
 
 
 # logout
