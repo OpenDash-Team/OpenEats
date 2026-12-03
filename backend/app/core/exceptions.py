@@ -42,6 +42,7 @@ class CheckoutValidationError(CheckoutError):
 
 class CheckoutPermissionError(CheckoutError):
     """The authenticated account is not allowed to check out."""
+
 class OrderNotFoundError(Exception):
     """No order has the given ID."""
 

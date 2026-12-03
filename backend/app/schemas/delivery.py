@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -39,4 +40,4 @@ class DriverAssign(BaseModel):
 class DeliveryProgress(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    status: DeliveryStatus = Field(description="picked_up or delivered")
+    status: Literal[DeliveryStatus.PICKED_UP, DeliveryStatus.DELIVERED]

@@ -185,3 +185,37 @@ def test_failed_delivery_save_can_be_retried_without_contradictory_state(service
     retried = service.update_progress(delivery.id, DeliveryStatus.PICKED_UP, OWNER)
     assert retried.status == DeliveryStatus.PICKED_UP
     assert order_status(repos, "ready") == OrderStatus.OUT_FOR_DELIVERY
+
+
+def test_retrying_delivered_after_a_failed_save_finishes_the_delivery(service, repos):
+    delivery = service.create_delivery(DeliveryCreate(orderId="ready", driverId="dana"), OWNER)
+    service.update_progress(delivery.id, DeliveryStatus.PICKED_UP, OWNER)
+
+    with patch.object(DeliveryRepository, "save_deliveries", side_effect=OSError("disk full")):
+        with pytest.raises(OSError):
+            service.update_progress(delivery.id, DeliveryStatus.DELIVERED, OWNER)
+
+    assert service.update_progress(delivery.id, DeliveryStatus.DELIVERED, OWNER).status == DeliveryStatus.DELIVERED
+    assert order_status(repos, "ready") == OrderStatus.DELIVERED
+
+
+def test_progress_is_rejected_if_the_order_changed_underneath(service, repos):
+    delivery = service.create_delivery(DeliveryCreate(orderId="ready", driverId="dana"), OWNER)
+    orders = OrderRepository(repos / "orders.json")
+    all_orders = orders.get_all_orders()
+    all_orders[0].status = OrderStatus.CANCELLED
+    orders.save_orders(all_orders)
+
+    with pytest.raises(InvalidDeliveryStateError, match="cancelled"):
+        service.update_progress(delivery.id, DeliveryStatus.PICKED_UP, OWNER)
+
+    assert order_status(repos, "ready") == OrderStatus.CANCELLED
+
+
+def test_another_owner_cant_assign_or_progress(service):
+    delivery = service.create_delivery(DeliveryCreate(orderId="ready", driverId="dana"), OWNER)
+
+    with pytest.raises(OrderAccessDeniedError):
+        service.assign_driver(delivery.id, "dana", OTHER_OWNER)
+    with pytest.raises(OrderAccessDeniedError):
+        service.update_progress(delivery.id, DeliveryStatus.PICKED_UP, CUSTOMER)

@@ -14,6 +14,8 @@ from ..schemas.driver import Driver
 from ..schemas.order import Order, OrderStatus
 from .restaurant_service import RestaurantService
 
+# Locks are always taken deliveries first, then orders, so two requests can't wait on each other.
+
 # Progress step -> (delivery status it must come from, order status before, order status after)
 PROGRESS_STEPS = {
     DeliveryStatus.PICKED_UP: (DeliveryStatus.ASSIGNED, OrderStatus.READY, OrderStatus.OUT_FOR_DELIVERY),
@@ -38,7 +40,7 @@ class DeliveryService:
         return self.driver_repository.get_all_drivers()
 
     def create_delivery(self, request: DeliveryCreate, current_customer: Customer) -> Delivery:
-        with self.delivery_repository.lock():
+        with self.delivery_repository.lock(), self.order_repository.lock():
             order = self._find_order(self.order_repository.get_all_orders(), request.orderId)
             self._check_can_manage(order, current_customer)
 

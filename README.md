@@ -75,6 +75,8 @@ mv backend/sample-data backend/data
 Rename-Item backend/sample-data backend/data
 ```
 
+If you already have a `backend/data` folder from before Milestone 3, copy the sample files into it again. Orders saved earlier use an old status value, and `drivers.json` / `deliveries.json` are new.
+
 ### Demo Accounts
 
 The sample data has one account for each role, all with the password `password123`:
@@ -245,6 +247,12 @@ Run the test suite from the appropriate project directory:
 ```bash
 python -m pytest backend/tests -q -s --tb=short
 ```
+
+## Known Limitations
+
+- Data is stored in JSON files. Each file has a lock, so requests can't overwrite each other's saves, but the locks only work inside one server process. Running several backend processes on the same files would need a real database.
+- A delivery step saves the order first and then the delivery. If the second save fails, the request returns an error and the order is already updated; retrying the same step finishes the delivery instead of leaving them out of step.
+- Drivers don't have accounts. The restaurant owner or an admin assigns them and updates the delivery.
 
 ## Repository Structure
 

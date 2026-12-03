@@ -18,17 +18,6 @@ NOT_SIGNED_IN = {401: {"model": ErrorResponse, "description": "Not signed in"}}
 NOT_ALLOWED = {403: {"model": ErrorResponse, "description": "Not the restaurant's owner or an admin"}}
 
 
-def raise_http_error(error: Exception):
-    if isinstance(error, OrderAccessDeniedError):
-        raise HTTPException(status_code=403, detail=str(error))
-    if isinstance(error, (OrderNotFoundError, DeliveryNotFoundError, DriverNotFoundError)):
-        raise HTTPException(status_code=404, detail=str(error))
-    raise HTTPException(status_code=409, detail=str(error))
-
-
-DELIVERY_ERRORS = (OrderAccessDeniedError, OrderNotFoundError, DeliveryNotFoundError, DriverNotFoundError, InvalidDeliveryStateError)
-
-
 def create_delivery_routes(api: FastAPI | APIRouter):
     @api.get(
         "/drivers",
@@ -61,8 +50,12 @@ def create_delivery_routes(api: FastAPI | APIRouter):
         """A driver can be assigned now or later. Without one the delivery stays pending."""
         try:
             return delivery_service.create_delivery(request, current_customer)
-        except DELIVERY_ERRORS as e:
-            raise_http_error(e)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except (OrderNotFoundError, DriverNotFoundError) as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        except InvalidDeliveryStateError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
 
     @api.get(
         "/deliveries/{delivery_id}",
@@ -78,8 +71,10 @@ def create_delivery_routes(api: FastAPI | APIRouter):
         """The order's customer, the restaurant's owner and admins can see it."""
         try:
             return delivery_service.get_delivery(delivery_id, current_customer)
-        except DELIVERY_ERRORS as e:
-            raise_http_error(e)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except (DeliveryNotFoundError, OrderNotFoundError) as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
 
     @api.get(
         "/orders/{order_id}/delivery",
@@ -94,8 +89,10 @@ def create_delivery_routes(api: FastAPI | APIRouter):
     ):
         try:
             return delivery_service.get_delivery_for_order(order_id, current_customer)
-        except DELIVERY_ERRORS as e:
-            raise_http_error(e)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except (OrderNotFoundError, DeliveryNotFoundError) as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
 
     @api.patch(
         "/deliveries/{delivery_id}/driver",
@@ -115,8 +112,12 @@ def create_delivery_routes(api: FastAPI | APIRouter):
     ):
         try:
             return delivery_service.assign_driver(delivery_id, request.driverId, current_customer)
-        except DELIVERY_ERRORS as e:
-            raise_http_error(e)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except (DeliveryNotFoundError, DriverNotFoundError) as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        except InvalidDeliveryStateError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
 
     @api.patch(
         "/deliveries/{delivery_id}/status",
@@ -137,5 +138,9 @@ def create_delivery_routes(api: FastAPI | APIRouter):
         """picked_up puts the order out for delivery (needs a driver), delivered completes the order."""
         try:
             return delivery_service.update_progress(delivery_id, request.status, current_customer)
-        except DELIVERY_ERRORS as e:
-            raise_http_error(e)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except DeliveryNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        except InvalidDeliveryStateError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
