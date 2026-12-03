@@ -1,10 +1,13 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
-from unittest.mock import Mock
+from unittest.mock import MagicMock
 
 from backend.app.core.exceptions import DuplicateRestaurantError, RestaurantNotFoundError
 from backend.app.repositories.restaurant_repository import RestaurantRepository
 from backend.app.schemas.menu import Menu
 from backend.app.schemas.menu_item import MenuItem
+from backend.app.schemas.menu_item_request import MenuItemCreate
 from backend.app.schemas.menu_section import MenuSection
 from backend.app.schemas.offer import Offer
 from backend.app.schemas.restaurant import Restaurant
@@ -20,7 +23,7 @@ def existing_restaurants():
 
 @pytest.fixture
 def repository(existing_restaurants):
-    repository = Mock()
+    repository = MagicMock()  # MagicMock so `with repository.lock():` works
     repository.get_all_restaurants.return_value = existing_restaurants
     return repository
 
@@ -139,7 +142,7 @@ def test_menu_items_by_id_finds_items_in_nested_sections():
 
     nested = MenuSection(id="drinks", name="Drinks", hasMenuItem=item("tea"))
     top = MenuSection(id="main", name="Main", hasMenuItem=[item("burger")], hasMenuSection=[nested])
-    repository = Mock(spec=RestaurantRepository)
+    repository = MagicMock(spec=RestaurantRepository)
     repository.get_all_restaurants.return_value = [
         Restaurant(id="r1", name="A", address="1 St", telephone="+1-250-555-0100", openingHours="Mo-Su 09:00-17:00", hasMenu=Menu(hasMenuSection=top)),
         Restaurant(id="r2", name="B", address="2 St", telephone="+1-250-555-0100", openingHours="Mo-Su 09:00-17:00"),
@@ -149,3 +152,37 @@ def test_menu_items_by_id_finds_items_in_nested_sections():
 
     assert set(menu_items) == {"burger", "tea"}
     assert menu_items["tea"][0] == "r1"
+
+
+# Regression: parallel saves used to overwrite each other (found in the M2 audit)
+
+def run_in_parallel(action, count):
+    with ThreadPoolExecutor(max_workers=count) as executor:
+        list(executor.map(action, range(count)))  # list() re-raises any error from a thread
+
+
+def test_parallel_restaurant_creates_are_all_saved(tmp_path):
+    file_path = tmp_path / "restaurants.json"
+    RestaurantRepository(file_path).save_restaurants([])
+
+    def create(number):
+        service = RestaurantService(RestaurantRepository(file_path))  # new service per call, like separate requests
+        service.create_restaurant(RestaurantCreate(name=f"Diner {number}", address="1 Main St", telephone="+1-250-555-0100", openingHours="Mo-Su 09:00-17:00"), owner_id="owner")
+
+    run_in_parallel(create, 20)
+
+    assert len(RestaurantRepository(file_path).get_all_restaurants()) == 20
+
+
+def test_parallel_menu_item_adds_are_all_saved(tmp_path):
+    file_path = tmp_path / "restaurants.json"
+    RestaurantRepository(file_path).save_restaurants([Restaurant(id="r1", name="Diner", address="1 Main St", telephone="+1-250-555-0100", openingHours="Mo-Su 09:00-17:00")])
+
+    def add(number):
+        service = RestaurantService(RestaurantRepository(file_path))
+        service.add_menu_item("r1", MenuItemCreate(name=f"Item {number}", suitableForDiet=[], offers=Offer(price="1.00", priceCurrency="CAD", availability="https://schema.org/InStock")))
+
+    run_in_parallel(add, 20)
+
+    menu = RestaurantRepository(file_path).get_restaurant_by_id("r1").hasMenu
+    assert len(menu.hasMenuSection[0].hasMenuItem) == 20
