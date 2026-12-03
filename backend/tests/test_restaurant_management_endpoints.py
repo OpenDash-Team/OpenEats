@@ -1,7 +1,7 @@
 import pytest
 
 from fastapi.testclient import TestClient
-from backend.app.core.dependencies import get_current_customer, get_restaurant_service
+from backend.app.core.dependencies import get_current_customer, get_optional_authenticated_customer, get_restaurant_service
 from backend.app.main import main
 from backend.app.schemas.customer import Customer
 
@@ -27,7 +27,12 @@ def client_as(role, customer_id):
         hashedPassword="test-only-hash",
         role=role,
     )
-    app.dependency_overrides[get_current_customer] = lambda: customer
+
+    def authenticated_customer():
+        return customer
+
+    app.dependency_overrides[get_current_customer] = authenticated_customer
+    app.dependency_overrides[get_optional_authenticated_customer] = authenticated_customer
     return TestClient(app)
 
 
@@ -56,7 +61,7 @@ def test_restaurant_is_tied_to_creator_and_other_owner_cannot_manage(owner_clien
     assert response.status_code == 403
 
 
-def test_owner_can_deactivate_and_reactivate_their_restaurant(owner_client):
+def test_owner_can_open_and_reactivate_their_inactive_restaurant(owner_client, client):
     created = owner_client.post("/api/v1/restaurants", json=new_restaurant()).json()
     status_url = f"/api/v1/restaurants/{created['id']}/status"
 
@@ -64,7 +69,11 @@ def test_owner_can_deactivate_and_reactivate_their_restaurant(owner_client):
 
     assert deactivated.status_code == 200
     assert deactivated.json()["isActive"] is False
-    assert owner_client.get(f"/api/v1/restaurants/{created['id']}").status_code == 404
+    assert owner_client.get(f"/api/v1/restaurants/{created['id']}").status_code == 200
+    assert client.get(f"/api/v1/restaurants/{created['id']}").status_code == 404
+    assert client_as("owner", "another-owner").get(
+        f"/api/v1/restaurants/{created['id']}"
+    ).status_code == 404
 
     reactivated = owner_client.patch(status_url, json={"isActive": True})
 

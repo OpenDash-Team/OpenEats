@@ -9,7 +9,7 @@ from .restaurant_service import RestaurantService
 
 
 class CustomerService:
-    def __init__(self, repository: CustomerRepository, restaurant_service: RestaurantService | None = None):
+    def __init__(self, repository: CustomerRepository, restaurant_service: RestaurantService):
         self.repository: CustomerRepository = repository
         self.restaurant_service = restaurant_service
 
@@ -63,11 +63,9 @@ class CustomerService:
             customers = self.repository.get_all_customers()
             customer = self._find_active(customers, customer_id)
 
-            if self.restaurant_service is not None:
-                self.restaurant_service.deactivate_owned_restaurants(customer.id)
-
             customer.isActive = False
             self.repository.save_customers(customers)
+            self.restaurant_service.deactivate_owned_restaurants(customer.id)
 
     def logout_customer(self, customer_id: str) -> None:
         with self.repository.lock():
