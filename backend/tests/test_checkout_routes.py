@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from backend.app.main import main
 from backend.app.core.dependencies import get_current_customer, get_checkout_service
 from backend.app.core.exceptions import CheckoutPermissionError, CheckoutValidationError
-from backend.app.schemas.customer import Customer
+from backend.app.schemas.customer import Customer, CustomerRole
 from backend.app.schemas.order import Order, OrderItem
 
 @pytest.fixture
@@ -86,7 +86,7 @@ def test_checkout_invalid_cart(test_app, customer):
     assert "empty cart" in response.json()["detail"]
 
 def test_checkout_rejects_owner_role(test_app, customer):
-    customer.role = "owner"
+    customer.role = CustomerRole.OWNER
     class FakeCheckoutService:
         def checkout(self, current_customer):
             raise CheckoutPermissionError("Only customer accounts can check out")

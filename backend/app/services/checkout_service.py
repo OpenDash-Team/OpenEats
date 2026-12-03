@@ -2,7 +2,7 @@ from ..core.exceptions import CheckoutValidationError, CheckoutPermissionError
 from ..repositories.cart_repository import CartRepository
 from ..repositories.order_repository import OrderRepository
 from ..services.restaurant_service import RestaurantService
-from ..schemas.customer import Customer
+from ..schemas.customer import Customer, CustomerRole
 from ..schemas.order import Order, OrderItem
 from .cart_pricing import CartPricingError, price_cart
 
@@ -23,7 +23,7 @@ class CheckoutService:
         if not customer.isActive:
             raise CheckoutPermissionError("Deactivated customers cannot check out")
 
-        if customer.role != "customer":
+        if customer.role != CustomerRole.CUSTOMER:
             raise CheckoutPermissionError("Only customer accounts can check out")
 
         if not customer.address or not customer.address.strip():
@@ -57,6 +57,8 @@ class CheckoutService:
 
                 if restaurant is None:
                     raise CheckoutValidationError("Restaurant no longer exists")
+                if not restaurant.isActive:
+                    raise CheckoutValidationError("Restaurant is no longer available")
 
 
                 menu_items = self.restaurant_service.menu_items_by_id() # retrieve current menu information

@@ -5,11 +5,13 @@ from ..core.security import hash_password, verify_password
 from ..repositories.customer_repository import CustomerRepository
 from ..schemas.customer import Customer
 from ..schemas.customer_request import CustomerCreate, CustomerUpdate
+from .restaurant_service import RestaurantService
 
 
 class CustomerService:
-    def __init__(self, repository: CustomerRepository):
+    def __init__(self, repository: CustomerRepository, restaurant_service: RestaurantService):
         self.repository: CustomerRepository = repository
+        self.restaurant_service = restaurant_service
 
     def register_customer(self, request: CustomerCreate) -> Customer:
         # The plain password is never stored, only its hash. Hashing is slow, so it's done
@@ -63,6 +65,7 @@ class CustomerService:
 
             customer.isActive = False
             self.repository.save_customers(customers)
+            self.restaurant_service.deactivate_owned_restaurants(customer.id)
 
     def logout_customer(self, customer_id: str) -> None:
         with self.repository.lock():

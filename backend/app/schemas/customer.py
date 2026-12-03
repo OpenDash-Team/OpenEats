@@ -1,10 +1,13 @@
-from typing import Literal
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
 from ..core.identifiers import generate_id
 
-CustomerRole = Literal["customer", "owner"]
+
+class CustomerRole(StrEnum):
+    CUSTOMER = "customer"
+    OWNER = "owner"
 
 
 class Customer(BaseModel):
@@ -17,7 +20,7 @@ class Customer(BaseModel):
     tokenVersion: int = 0
     telephone: str | None = None
     address: str | None = None
-    role: CustomerRole = "customer"
+    role: CustomerRole = CustomerRole.CUSTOMER
     isActive: bool = True
 
 

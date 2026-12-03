@@ -9,7 +9,7 @@ from ..services.cart_service import CartService
 from ..core.security import SECRET_KEY, ALGORITHM
 from ..repositories.customer_repository import CustomerRepository
 from ..repositories.restaurant_repository import RestaurantRepository
-from ..schemas.customer import Customer
+from ..schemas.customer import Customer, CustomerRole
 from ..services.checkout_service import CheckoutService
 from ..repositories.order_repository import OrderRepository
 from ..services.customer_service import CustomerService
@@ -24,19 +24,20 @@ def get_data_dir() -> Path:
 
     return data_dir
 
-def get_restaurant_service():
+def get_restaurant_service() -> RestaurantService:
     restaurant_repository = RestaurantRepository(get_data_dir() / "restaurants.json")
     return RestaurantService(restaurant_repository)
 
 
 def get_customer_service() -> CustomerService:
     customer_repository = CustomerRepository(get_data_dir() / "customers.json")
-    return CustomerService(customer_repository)
+    return CustomerService(customer_repository, get_restaurant_service())
 
 
 
 
 bearer_scheme = HTTPBearer(auto_error=True)
+optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_cart_service() -> CartService:
     cart_repository = CartRepository(get_data_dir() / "carts.json")
@@ -46,7 +47,23 @@ def get_current_customer(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     customer_service: CustomerService = Depends(get_customer_service),
 ) -> Customer:
+    return _authenticate_customer(credentials, customer_service)
 
+
+def get_optional_authenticated_customer(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer_scheme),
+    customer_service: CustomerService = Depends(get_customer_service),
+) -> Customer | None:
+    if credentials is None:
+        return None
+
+    return _authenticate_customer(credentials, customer_service)
+
+
+def _authenticate_customer(
+    credentials: HTTPAuthorizationCredentials,
+    customer_service: CustomerService,
+) -> Customer:
     try:
         payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
         customer_id = payload.get("sub")
@@ -66,10 +83,30 @@ def get_current_customer(
 def require_owner(
     current_customer: Customer = Depends(get_current_customer),
 ) -> Customer:
-    if current_customer.role != "owner":
+    if current_customer.role != CustomerRole.OWNER:
         raise HTTPException(status_code=403, detail="Owner role required")
 
     return current_customer
+
+
+def require_restaurant_owner(
+    restaurant_id: str,
+    current_customer: Customer = Depends(get_current_customer),
+    restaurant_service: RestaurantService = Depends(get_restaurant_service),
+) -> Customer:
+    # later for admin accounts override here
+
+    if current_customer.role != CustomerRole.OWNER:
+        raise HTTPException(status_code=403, detail="Owner role required")
+
+    restaurant = restaurant_service.get_restaurant_by_id(restaurant_id)
+    if restaurant is None:
+        raise HTTPException(status_code=404, detail="Restaurant not found")
+    if restaurant.ownerId != current_customer.id:
+        raise HTTPException(status_code=403, detail="Only the restaurant owner can manage this restaurant")
+
+    return current_customer
+
 
 def get_checkout_service() -> CheckoutService:
     cart_repository = CartRepository(get_data_dir() / "carts.json")
