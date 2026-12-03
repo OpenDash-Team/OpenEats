@@ -28,6 +28,9 @@ class DifferentRestaurantError(Exception):
 class CartItemNotFoundError(Exception):
     """The menu item is not in the customer's cart."""
 
+class OrderAccessDeniedError(Exception):
+    """The customer is not allowed to access the requested order data."""
+
 class CartQuantityError(Exception):
     """The change would put a cart item's quantity outside the allowed range."""
 

@@ -42,6 +42,13 @@ class RestaurantService:
     def get_restaurant_by_id(self, restaurant_id: str):
         return self.repository.get_restaurant_by_id(restaurant_id)
 
+    def get_restaurants_by_owner(self, owner_id: str) -> list[Restaurant]:
+        return [
+            restaurant
+            for restaurant in self.repository.get_all_restaurants()
+            if restaurant.ownerId == owner_id
+        ]
+
     def create_restaurant(self, request: RestaurantCreate, owner_id: str) -> Restaurant:
         restaurants = self.repository.get_all_restaurants()
         self._check_not_duplicate(restaurants, request.name, request.address)

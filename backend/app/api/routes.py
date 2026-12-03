@@ -1,13 +1,13 @@
 from fastapi import FastAPI, HTTPException, Depends, APIRouter, Path
 from json import JSONDecodeError
-from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_optional_authenticated_customer, get_cart_service, require_owner, require_restaurant_owner, get_order_repository
+from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_cart_service, require_owner, require_restaurant_owner, get_order_service, get_optional_authenticated_customer, get_order_repository
 from ..schemas.restaurant import Restaurant
 from ..schemas.restaurant_query import RestaurantQuery
 from ..services.restaurant_service import RestaurantService
 from ..schemas.menu_item import MenuItem
 from ..schemas.menu_item_request import MenuItemCreate, MenuItemUpdate
 from ..schemas.restaurant_request import RestaurantCreate, RestaurantStatusUpdate, RestaurantUpdate
-from ..core.exceptions import DuplicateRestaurantError, RestaurantNotFoundError, DuplicateEmailError, CustomerNotFoundError, CustomerDeactivatedError, InvalidCredentialsError, MenuItemNotFoundError, MenuItemUnavailableError, DifferentRestaurantError, CartQuantityError, CartItemNotFoundError
+from ..core.exceptions import DuplicateRestaurantError, RestaurantNotFoundError, DuplicateEmailError, CustomerNotFoundError, CustomerDeactivatedError, InvalidCredentialsError, MenuItemNotFoundError, MenuItemUnavailableError, DifferentRestaurantError, CartQuantityError, CartItemNotFoundError, OrderAccessDeniedError
 from ..schemas.customer import Customer, CustomerResponse, CustomerRole
 from ..schemas.error import ErrorResponse
 from ..schemas.cart import CartResponse
@@ -22,7 +22,7 @@ from ..core.dependencies import get_checkout_service
 from ..services.checkout_service import CheckoutService
 from ..schemas.order import Order
 from ..core.exceptions import CheckoutValidationError, CheckoutPermissionError
-from ..repositories.order_repository import OrderRepository
+from ..services.order_service import OrderService
 
 
 def create_routes(api: FastAPI | APIRouter):
@@ -444,9 +444,9 @@ def create_routes(api: FastAPI | APIRouter):
     )
     def get_my_orders(
         current_customer: Customer = Depends(get_current_customer),
-        order_repository: OrderRepository = Depends(get_order_repository),
+        order_service: OrderService = Depends(get_order_service),
     ):
-        return order_repository.get_orders_by_customer(current_customer.id)
+        return order_service.get_orders_by_customer(current_customer.id, current_customer)
 
 
     @api.get(
@@ -457,9 +457,13 @@ def create_routes(api: FastAPI | APIRouter):
     )
     def get_order_by_id(
         order_id: str,
-        order_repository: OrderRepository = Depends(get_order_repository),
+        current_customer: Customer = Depends(get_current_customer),
+        order_service: OrderService = Depends(get_order_service),
     ):
-        order = order_repository.get_order_by_id(order_id)
+        try:
+            order = order_service.get_order_by_id(order_id, current_customer)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e))
         if order is None:
             raise HTTPException(status_code=404, detail="Order not found")
         return order
@@ -472,9 +476,13 @@ def create_routes(api: FastAPI | APIRouter):
     )
     def get_orders_by_customer_id(
         customer_id: str,
-        order_repository: OrderRepository = Depends(get_order_repository),
+        current_customer: Customer = Depends(get_current_customer),
+        order_service: OrderService = Depends(get_order_service),
     ):
-        return order_repository.get_orders_by_customer(customer_id)
+        try:
+            return order_service.get_orders_by_customer(customer_id, current_customer)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e))
     
     @api.post(
         "/checkout",
