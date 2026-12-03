@@ -95,7 +95,8 @@ def require_restaurant_owner(
     current_customer: Customer = Depends(get_current_customer),
     restaurant_service: RestaurantService = Depends(get_restaurant_service),
 ) -> Customer:
-    # later for admin accounts override here
+    if current_customer.role == CustomerRole.ADMIN:
+        return current_customer
 
     if current_customer.role != CustomerRole.OWNER:
         raise HTTPException(status_code=403, detail="Owner role required")
