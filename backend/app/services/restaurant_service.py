@@ -50,14 +50,15 @@ class RestaurantService:
         ]
 
     def create_restaurant(self, request: RestaurantCreate, owner_id: str) -> Restaurant:
-        restaurants = self.repository.get_all_restaurants()
-        self._check_not_duplicate(restaurants, request.name, request.address)
+        with self.repository.lock():
+            restaurants = self.repository.get_all_restaurants()
+            self._check_not_duplicate(restaurants, request.name, request.address)
 
-        # id, type and hasMenu are filled in by the Restaurant model (new restaurants start with no menu)
-        new_restaurant = Restaurant(**request.model_dump(), ownerId=owner_id)
+            # id, type and hasMenu are filled in by the Restaurant model (new restaurants start with no menu)
+            new_restaurant = Restaurant(**request.model_dump(), ownerId=owner_id)
 
-        restaurants.append(new_restaurant)
-        self.repository.save_restaurants(restaurants)
+            restaurants.append(new_restaurant)
+            self.repository.save_restaurants(restaurants)
 
         return new_restaurant
 
@@ -79,22 +80,23 @@ class RestaurantService:
             self.repository.save_restaurants(restaurants)
 
     def update_restaurant(self, restaurant_id: str, request: RestaurantUpdate) -> Restaurant:
-        restaurants = self.repository.get_all_restaurants()
-        restaurant = next((r for r in restaurants if r.id == restaurant_id), None)
+        with self.repository.lock():
+            restaurants = self.repository.get_all_restaurants()
+            restaurant = next((r for r in restaurants if r.id == restaurant_id), None)
 
-        if restaurant is None:
-            raise RestaurantNotFoundError(f"Restaurant with id '{restaurant_id}' is not found")
+            if restaurant is None:
+                raise RestaurantNotFoundError(f"Restaurant with id '{restaurant_id}' is not found")
 
-        # Fields that were not sent (or sent as null) keep their current value
-        changes = request.model_dump(exclude_none=True)
+            # Fields that were not sent (or sent as null) keep their current value
+            changes = request.model_dump(exclude_none=True)
 
-        other_restaurants = [r for r in restaurants if r.id != restaurant_id]
-        self._check_not_duplicate(other_restaurants, changes.get("name", restaurant.name), changes.get("address", restaurant.address))
+            other_restaurants = [r for r in restaurants if r.id != restaurant_id]
+            self._check_not_duplicate(other_restaurants, changes.get("name", restaurant.name), changes.get("address", restaurant.address))
 
-        for field, value in changes.items():
-            setattr(restaurant, field, value)
+            for field, value in changes.items():
+                setattr(restaurant, field, value)
 
-        self.repository.save_restaurants(restaurants)
+            self.repository.save_restaurants(restaurants)
 
         return restaurant
 
@@ -164,54 +166,57 @@ class RestaurantService:
         raise ValueError(f"MenuSection with id '{menu_section_id}' is not found")
 
     def add_menu_item(self, restaurant_id: str, request: MenuItemCreate) -> MenuItem:
-        restaurants = self.repository.get_all_restaurants()
-        restaurant = self._find_restaurant(restaurants, restaurant_id)
+        with self.repository.lock():
+            restaurants = self.repository.get_all_restaurants()
+            restaurant = self._find_restaurant(restaurants, restaurant_id)
 
-        menu_section = self._get_or_create_uncategorized_section(restaurant)
-        new_menu_item = MenuItem(**request.model_dump())
+            menu_section = self._get_or_create_uncategorized_section(restaurant)
+            new_menu_item = MenuItem(**request.model_dump())
 
-        if menu_section.hasMenuItem is None:
-            menu_section.hasMenuItem = [new_menu_item]
-        elif isinstance(menu_section.hasMenuItem, list):
-            menu_section.hasMenuItem.append(new_menu_item)
-        else:
-            menu_section.hasMenuItem = [menu_section.hasMenuItem, new_menu_item]
+            if menu_section.hasMenuItem is None:
+                menu_section.hasMenuItem = [new_menu_item]
+            elif isinstance(menu_section.hasMenuItem, list):
+                menu_section.hasMenuItem.append(new_menu_item)
+            else:
+                menu_section.hasMenuItem = [menu_section.hasMenuItem, new_menu_item]
 
-        self.repository.save_restaurants(restaurants)
+            self.repository.save_restaurants(restaurants)
 
         return new_menu_item
 
     def update_menu_item(self, restaurant_id: str, menu_item_id: str, request: MenuItemUpdate) -> MenuItem:
-        restaurants = self.repository.get_all_restaurants()
-        restaurant = self._find_restaurant(restaurants, restaurant_id)
+        with self.repository.lock():
+            restaurants = self.repository.get_all_restaurants()
+            restaurant = self._find_restaurant(restaurants, restaurant_id)
 
-        if restaurant.hasMenu is None:
-            raise ValueError(f"MenuItem with id '{menu_item_id}' is not found")
+            if restaurant.hasMenu is None:
+                raise ValueError(f"MenuItem with id '{menu_item_id}' is not found")
 
-        _, menu_item = self._find_menu_item(restaurant.hasMenu.hasMenuSection, menu_item_id)
+            _, menu_item = self._find_menu_item(restaurant.hasMenu.hasMenuSection, menu_item_id)
 
-        update_data = request.model_dump(exclude_unset=True)
+            update_data = request.model_dump(exclude_unset=True)
 
-        for field, value in update_data.items():
-            setattr(menu_item, field, value)
+            for field, value in update_data.items():
+                setattr(menu_item, field, value)
 
-        self.repository.save_restaurants(restaurants)
+            self.repository.save_restaurants(restaurants)
         return menu_item
 
 
     def delete_menu_item(self, restaurant_id: str, menu_item_id: str) -> None:
-        restaurants = self.repository.get_all_restaurants()
-        restaurant = self._find_restaurant(restaurants, restaurant_id)
+        with self.repository.lock():
+            restaurants = self.repository.get_all_restaurants()
+            restaurant = self._find_restaurant(restaurants, restaurant_id)
 
-        if restaurant.hasMenu is None:
-            raise ValueError(f"MenuItem with id '{menu_item_id}' is not found")
+            if restaurant.hasMenu is None:
+                raise ValueError(f"MenuItem with id '{menu_item_id}' is not found")
 
-        menu_section, menu_item = self._find_menu_item(restaurant.hasMenu.hasMenuSection, menu_item_id)
-        menu_items = (menu_section.hasMenuItem if isinstance(menu_section.hasMenuItem, list) else [menu_section.hasMenuItem])
-        menu_items.remove(menu_item)
-        menu_section.hasMenuItem = menu_items
+            menu_section, menu_item = self._find_menu_item(restaurant.hasMenu.hasMenuSection, menu_item_id)
+            menu_items = (menu_section.hasMenuItem if isinstance(menu_section.hasMenuItem, list) else [menu_section.hasMenuItem])
+            menu_items.remove(menu_item)
+            menu_section.hasMenuItem = menu_items
 
-        self.repository.save_restaurants(restaurants)
+            self.repository.save_restaurants(restaurants)
 
     def _get_or_create_uncategorized_section(self, restaurant: Restaurant) -> MenuSection:
 
