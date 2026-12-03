@@ -2,6 +2,7 @@
   {
     "type": "Restaurant",
     "id": "NwYJoaOHusWdiqXpM7mQH",
+    "ownerId": "demoOwner000000000001",
     "name": "Starbucks",
     "description": "Coffeehouse offering handcrafted beverages, breakfast, pastries, and light meals.",
     "address": "2401 Crossplex Boulevard, Suite 101, Birmingham, AL 35208",
@@ -105,12 +106,12 @@
           ]
         }
       ]
-    },
-    "ownerId": "demoOwner000000000001"
+    }
   },
   {
     "type": "Restaurant",
     "id": "Rv9MDdp7e0YtwW8sEK7c9",
+    "ownerId": "demoOwner000000000001",
     "name": "Dunkin",
     "description": "Quick-service coffee and baked-goods restaurant serving coffee, donuts, breakfast sandwiches, and snacks.",
     "address": "300 Commons Drive, Birmingham, AL 35209",
@@ -205,12 +206,12 @@
           ]
         }
       ]
-    },
-    "ownerId": "demoOwner000000000001"
+    }
   },
   {
     "type": "Restaurant",
     "id": "a5paXVCZYrlZ5SomCQ0iC",
+    "ownerId": "demoOwner000000000001",
     "name": "KFC",
     "description": "Quick-service restaurant specializing in fried chicken, chicken sandwiches, family meals, and sides.",
     "address": "1800 20th Street, Ensley, Birmingham, AL 35218",
@@ -323,12 +324,12 @@
           ]
         }
       ]
-    },
-    "ownerId": "demoOwner000000000001"
+    }
   },
   {
     "type": "Restaurant",
     "id": "vM1EVkRrL86jPb2k8NL0Y",
+    "ownerId": "demoOwner000000000001",
     "name": "Burger King",
     "description": "Quick-service restaurant serving flame-grilled burgers, chicken sandwiches, breakfast, and sides.",
     "address": "1484 Forestdale Boulevard, Birmingham, AL 35214",
@@ -423,12 +424,12 @@
           ]
         }
       ]
-    },
-    "ownerId": "demoOwner000000000001"
+    }
   },
   {
     "type": "Restaurant",
     "id": "puaKE1mxG13LjerTx4YBZ",
+    "ownerId": "demoOwner000000000001",
     "name": "McDonald's",
     "description": "Quick-service restaurant serving burgers, chicken, breakfast, beverages, and family meals.",
     "address": "1309 Forestdale Boulevard, Birmingham, AL 35214",
@@ -524,12 +525,12 @@
           ]
         }
       ]
-    },
-    "ownerId": "demoOwner000000000001"
+    }
   },
   {
     "type": "Restaurant",
     "id": "IgwyovuKC9a6NHuvquo0b",
+    "ownerId": "demoOwner000000000001",
     "name": "Subway",
     "description": "Quick-service sandwich restaurant offering made-to-order subs, wraps, salads, and sides.",
     "address": "4024 Veterans Memorial Drive, Adamsville, AL 35005",
@@ -633,7 +634,6 @@
           ]
         }
       ]
-    },
-    "ownerId": "demoOwner000000000001"
+    }
   }
 ]

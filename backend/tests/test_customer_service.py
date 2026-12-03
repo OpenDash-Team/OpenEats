@@ -24,7 +24,7 @@ def make_service(*customers):
         (c for c in customers if c.email.lower() == email.lower()),
         None,
     )
-    return CustomerService(repository), repository
+    return CustomerService(repository, MagicMock(spec=RestaurantService)), repository
 
 
 def existing(**changes):
@@ -159,6 +159,19 @@ def test_deactivate_marks_customer_inactive_and_keeps_them_saved():
     repository.save_customers.assert_called_once_with([customer])
 
 
+def test_deactivate_does_not_disable_restaurants_when_customer_save_fails():
+    customer = existing()
+    service, repository = make_service(customer)
+    restaurant_service = MagicMock(spec=RestaurantService)
+    repository.save_customers.side_effect = OSError("Customer save failed")
+    service = CustomerService(repository, restaurant_service)
+
+    with pytest.raises(OSError, match="Customer save failed"):
+        service.deactivate_customer(customer.id)
+
+    restaurant_service.deactivate_owned_restaurants.assert_not_called()
+
+
 def test_deactivate_unknown_customer_raises():
     service, _ = make_service()
 
@@ -238,7 +251,7 @@ def register_in_parallel(file_path, emails):
 
     def register(email):
         # A new service + repository per call, like separate requests
-        service = CustomerService(CustomerRepository(file_path))
+        service = CustomerService(CustomerRepository(file_path), MagicMock(spec=RestaurantService))
         try:
             service.register_customer(CustomerCreate(name="Parallel", email=email, password="password123"))
             return "ok"
