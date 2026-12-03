@@ -1,3 +1,5 @@
+import time
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -219,3 +221,28 @@ def test_another_owner_cant_assign_or_progress(service):
         service.assign_driver(delivery.id, "dana", OTHER_OWNER)
     with pytest.raises(OrderAccessDeniedError):
         service.update_progress(delivery.id, DeliveryStatus.PICKED_UP, CUSTOMER)
+
+
+def test_parallel_creates_for_one_order_make_only_one_delivery(repos):
+    real_get_all = DeliveryRepository.get_all_deliveries
+
+    def slow_get_all(self):
+        time.sleep(0.01)  # widen the gap between checking for an active delivery and saving
+        return real_get_all(self)
+
+    def create(_):
+        # a new service per call, like separate requests
+        service = DeliveryService(DeliveryRepository(repos / "deliveries.json"), OrderRepository(repos / "orders.json"),
+                                  DriverRepository(repos / "drivers.json"), RestaurantService(RestaurantRepository(repos / "restaurants.json")))
+        try:
+            service.create_delivery(DeliveryCreate(orderId="ready"), OWNER)
+            return "created"
+        except InvalidDeliveryStateError:
+            return "rejected"
+
+    with patch.object(DeliveryRepository, "get_all_deliveries", slow_get_all):
+        with ThreadPoolExecutor(max_workers=10) as executor:
+            results = list(executor.map(create, range(10)))
+
+    assert results.count("created") == 1
+    assert len(DeliveryRepository(repos / "deliveries.json").get_all_deliveries()) == 1
