@@ -14,6 +14,7 @@ from ..services.checkout_service import CheckoutService
 from ..repositories.order_repository import OrderRepository
 from ..services.customer_service import CustomerService
 from ..services.restaurant_service import RestaurantService
+from ..services.order_service import OrderService
 
 
 def get_data_dir() -> Path:
@@ -100,3 +101,10 @@ def get_checkout_service() -> CheckoutService:
 
 def get_order_repository() -> OrderRepository:
     return OrderRepository(get_data_dir() / "orders.json")
+
+
+def get_order_service(
+    order_repository: OrderRepository = Depends(get_order_repository),
+    restaurant_service: RestaurantService = Depends(get_restaurant_service),
+) -> OrderService:
+    return OrderService(order_repository, restaurant_service)
