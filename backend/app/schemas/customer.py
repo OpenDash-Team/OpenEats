@@ -8,6 +8,7 @@ from ..core.identifiers import generate_id
 class CustomerRole(StrEnum):
     CUSTOMER = "customer"
     OWNER = "owner"
+    ADMIN = "admin"  # can't register through the API, only seeded in the data
 
 
 class Customer(BaseModel):
