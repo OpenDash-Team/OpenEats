@@ -2,7 +2,7 @@ from pathlib import Path
 
 import jwt
 from fastapi import Depends, HTTPException
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from ..repositories.cart_repository import CartRepository
 from ..services.cart_service import CartService
 
@@ -36,19 +36,19 @@ def get_customer_service() -> CustomerService:
 
 
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login", auto_error=True)
+bearer_scheme = HTTPBearer(auto_error=True)
 
 def get_cart_service() -> CartService:
     cart_repository = CartRepository(get_data_dir() / "carts.json")
     return CartService(cart_repository, get_restaurant_service())
 
 def get_current_customer(
-    token: str = Depends(oauth2_scheme),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     customer_service: CustomerService = Depends(get_customer_service),
 ) -> Customer:
 
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
         customer_id = payload.get("sub")
         token_version = payload.get("ver")
         if not isinstance(customer_id, str) or type(token_version) is not int:

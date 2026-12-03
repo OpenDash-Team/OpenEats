@@ -192,7 +192,7 @@ On the startup screen, choose **Customer** to browse restaurants or **Restaurant
 
 The API provides the following endpoints:
 
-Customer login returns a bearer token. Include it in the `Authorization` header when calling the `/customers/me`, `/cart`, and `/orders/me` endpoints.
+Customer login returns a bearer token. Include it in the `Authorization` header when calling the `/customers/me`, `/cart`, and `/orders/me` endpoints. In Swagger at `/api/v1/docs`, use **Authorize** and paste the `access_token` value from the login response; Swagger adds the `Bearer` prefix.
 
 | Method | Path | Description |
 |---|---|---|
