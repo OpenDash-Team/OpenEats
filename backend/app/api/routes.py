@@ -23,6 +23,7 @@ from ..services.checkout_service import CheckoutService
 from ..schemas.order import Order
 from ..core.exceptions import CheckoutValidationError, CheckoutPermissionError
 from ..services.order_service import OrderService
+from .delivery_routes import create_delivery_routes
 
 
 def create_routes(api: FastAPI | APIRouter):
@@ -504,6 +505,8 @@ def create_routes(api: FastAPI | APIRouter):
         except CheckoutValidationError as e:
             raise HTTPException(status_code=409, detail=str(e),) from e
 
+
+    create_delivery_routes(api)  # before the catch-all route below
 
     @api.get("/", include_in_schema=False)
     @api.get("/{path:path}", include_in_schema=False)

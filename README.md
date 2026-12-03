@@ -222,6 +222,12 @@ Customer login returns a bearer token. Include it in the `Authorization` header 
 | GET | `/api/v1/orders/{order_id}` | `Returns the order with the specified id. No authentication required; returns 404 if not found.` |
 | GET | `/api/v1/orders/me` | `Returns all orders belonging to the signed-in customer. Returns 401 if not signed in.` |
 | POST | `/api/v1/checkout` | `Checks out the signed-in customer's cart: checks availability and prices again, saves the order, then closes the cart. Returns 201 with the order, 401, 403 for owner or deactivated accounts, 409 if the cart is empty, has an unavailable item or there's no delivery address.` |
+| GET | `/api/v1/drivers` | `Lists the drivers that can be assigned. Owner or admin only. Returns 200, 401, 403.` |
+| POST | `/api/v1/deliveries` | `Creates a delivery for a ready order, optionally with a driver. Restaurant owner or admin. Returns 201, 401, 403, 404 for an unknown order or driver, 409 if the order isn't ready or already has an active delivery.` |
+| GET | `/api/v1/deliveries/{delivery_id}` | `Returns a delivery. The order's customer, the restaurant owner or an admin. Returns 200, 401, 403, 404.` |
+| GET | `/api/v1/orders/{order_id}/delivery` | `Returns the delivery of an order, so a customer can follow it. Returns 200, 401, 403, 404 if there's no delivery yet.` |
+| PATCH | `/api/v1/deliveries/{delivery_id}/driver` | `Assigns a driver. Returns 200, 401, 403, 404, 409 after pickup.` |
+| PATCH | `/api/v1/deliveries/{delivery_id}/status` | `Moves the delivery forward: picked_up (needs a driver, order becomes out_for_delivery) then delivered (order becomes delivered). Returns 200, 401, 403, 404, 409 for a skipped step or missing driver.` |
 
 
 ## API Documentation
