@@ -52,3 +52,10 @@ def test_admin_cannot_check_out(admin):
 
 def test_admin_gets_404_for_a_restaurant_that_does_not_exist(admin):
     assert admin.patch("/api/v1/restaurants/does-not-exist", json={"description": "x"}).status_code == 404
+
+
+def test_admin_can_see_an_inactive_restaurant(admin, client, owner_client):
+    owner_client.patch(f"/api/v1/restaurants/{STARBUCKS}/status", json={"isActive": False})
+
+    assert client.get(f"/api/v1/restaurants/{STARBUCKS}").status_code == 404
+    assert admin.get(f"/api/v1/restaurants/{STARBUCKS}").status_code == 200

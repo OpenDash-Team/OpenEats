@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends, APIRouter, Path
 from json import JSONDecodeError
-from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_cart_service, require_owner, require_restaurant_owner, get_order_service
+from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_optional_authenticated_customer, get_cart_service, require_owner, require_restaurant_owner, get_order_service
 from ..schemas.restaurant import Restaurant
 from ..schemas.restaurant_query import RestaurantQuery
 from ..services.restaurant_service import RestaurantService
@@ -8,7 +8,7 @@ from ..schemas.menu_item import MenuItem
 from ..schemas.menu_item_request import MenuItemCreate, MenuItemUpdate
 from ..schemas.restaurant_request import RestaurantCreate, RestaurantStatusUpdate, RestaurantUpdate
 from ..core.exceptions import DuplicateRestaurantError, RestaurantNotFoundError, DuplicateEmailError, CustomerNotFoundError, CustomerDeactivatedError, InvalidCredentialsError, MenuItemNotFoundError, MenuItemUnavailableError, DifferentRestaurantError, CartQuantityError, CartItemNotFoundError, OrderAccessDeniedError
-from ..schemas.customer import Customer, CustomerResponse
+from ..schemas.customer import Customer, CustomerResponse, CustomerRole
 from ..schemas.error import ErrorResponse
 from ..schemas.cart import CartResponse
 from ..schemas.cart_request import CartItemAdd, CartItemUpdate
@@ -116,12 +116,21 @@ def create_routes(api: FastAPI | APIRouter):
             raise HTTPException(status_code=404, detail=str(e))
 
     @api.get("/restaurants/{restaurant_id}", response_model=Restaurant)
-    def get_restaurant(restaurant_id: str):
+    def get_restaurant(
+        restaurant_id: str,
+        current_customer: Customer | None = Depends(get_optional_authenticated_customer),
+    ):
         restaurant_service = get_restaurant_service()
     
         try:
             restaurant = restaurant_service.get_restaurant_by_id(restaurant_id)
-            if not restaurant or not restaurant.isActive:
+            if restaurant is None:
+                raise HTTPException(status_code=404, detail="Restaurant not found")
+            can_see_inactive = current_customer is not None and (
+                current_customer.role == CustomerRole.ADMIN
+                or (current_customer.role == CustomerRole.OWNER and restaurant.ownerId == current_customer.id)
+            )
+            if not restaurant.isActive and not can_see_inactive:
                 raise HTTPException(status_code=404, detail="Restaurant not found")
             return restaurant
         except JSONDecodeError:

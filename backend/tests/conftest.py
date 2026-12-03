@@ -6,7 +6,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from backend.app.main import main
-from backend.app.core.dependencies import get_current_customer, get_customer_service
+from backend.app.core.dependencies import get_current_customer, get_customer_service, get_optional_authenticated_customer
 from backend.app.core.exceptions import CustomerDeactivatedError, CustomerNotFoundError
 
 from decimal import Decimal
@@ -84,6 +84,7 @@ def sign_in_as():
 
         app = main()
         app.dependency_overrides[get_current_customer] = fake_current_customer
+        app.dependency_overrides[get_optional_authenticated_customer] = fake_current_customer
         return TestClient(app)
 
     return make_client
