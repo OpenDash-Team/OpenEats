@@ -105,7 +105,8 @@
           ]
         }
       ]
-    }
+    },
+    "ownerId": "demoOwner000000000001"
   },
   {
     "type": "Restaurant",
@@ -204,7 +205,8 @@
           ]
         }
       ]
-    }
+    },
+    "ownerId": "demoOwner000000000001"
   },
   {
     "type": "Restaurant",
@@ -321,7 +323,8 @@
           ]
         }
       ]
-    }
+    },
+    "ownerId": "demoOwner000000000001"
   },
   {
     "type": "Restaurant",
@@ -420,7 +423,8 @@
           ]
         }
       ]
-    }
+    },
+    "ownerId": "demoOwner000000000001"
   },
   {
     "type": "Restaurant",
@@ -520,7 +524,8 @@
           ]
         }
       ]
-    }
+    },
+    "ownerId": "demoOwner000000000001"
   },
   {
     "type": "Restaurant",
@@ -628,6 +633,7 @@
           ]
         }
       ]
-    }
+    },
+    "ownerId": "demoOwner000000000001"
   }
 ]

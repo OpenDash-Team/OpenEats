@@ -18,5 +18,16 @@
         "address": null,
         "role": "owner",
         "isActive": true
+    },
+    {
+        "id": "demoAdmin000000000001",
+        "name": "Demo Admin",
+        "email": "admin@openeats.com",
+        "hashedPassword": "$argon2id$v=19$m=65536,t=3,p=4$lVLqMBEcrPAkTQDKy5mVkg$fR+XjdnHd61GwBCKUaOxeO5eWzYbzBs/UEPjTdldTI4",
+        "tokenVersion": 0,
+        "telephone": null,
+        "address": null,
+        "role": "admin",
+        "isActive": true
     }
 ]
