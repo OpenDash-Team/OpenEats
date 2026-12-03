@@ -25,6 +25,9 @@ class OrderService:
         customer_id: str,
         current_customer: Customer,
     ) -> list[Order]:
+        if current_customer.role == CustomerRole.ADMIN:
+            return self.repository.get_orders_by_customer(customer_id)
+
         if (
             current_customer.id != customer_id
             and current_customer.role != CustomerRole.OWNER
@@ -44,7 +47,7 @@ class OrderService:
         return [order for order in orders if order.restaurantId in owned_restaurant_ids]
 
     def _can_access_order(self, order: Order, current_customer: Customer) -> bool:
-        if order.customerId == current_customer.id:
+        if order.customerId == current_customer.id or current_customer.role == CustomerRole.ADMIN:
             return True
 
         if current_customer.role != CustomerRole.OWNER:

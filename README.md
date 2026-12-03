@@ -77,14 +77,15 @@ Rename-Item backend/sample-data backend/data
 
 ### Demo Accounts
 
-The sample data has two accounts, both with the password `password123`:
+The sample data has one account for each role, all with the password `password123`:
 
-| Email | Role |
-|---|---|
-| `customer@openeats.com` | `customer` |
-| `owner@openeats.com` | `owner` |
+| Email | Role | Can do |
+|---|---|---|
+| `customer@openeats.com` | `customer` | browse, cart, checkout, see their own orders |
+| `owner@openeats.com` | `owner` | manage the restaurants they own (all sample restaurants) and see their orders |
+| `admin@openeats.com` | `admin` | manage any restaurant and see any order |
 
-New registrations are always customers.
+New registrations are always customers. Owner and admin accounts are only created in the data files.
 
 ### Running the API
 

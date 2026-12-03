@@ -28,5 +28,16 @@
         "address": null,
         "role": "owner",
         "isActive": true
+    },
+    {
+        "id": "cust0000000000000admin",
+        "name": "Ada Admin",
+        "email": "admin@example.com",
+        "hashedPassword": "$argon2id$v=19$m=65536,t=3,p=4$k1fos6u5JtOK3CPSp0O9Pg$cQC9JItSu7lFVfjOoLtLRZwLlj8iMeWdu8nwIkyemso",
+        "tokenVersion": 0,
+        "telephone": null,
+        "address": null,
+        "role": "admin",
+        "isActive": true
     }
 ]

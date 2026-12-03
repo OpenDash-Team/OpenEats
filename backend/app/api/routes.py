@@ -125,11 +125,11 @@ def create_routes(api: FastAPI | APIRouter):
             restaurant = restaurant_service.get_restaurant_by_id(restaurant_id)
             if restaurant is None:
                 raise HTTPException(status_code=404, detail="Restaurant not found")
-            if not restaurant.isActive and (
-                current_customer is None
-                or current_customer.role != CustomerRole.OWNER
-                or restaurant.ownerId != current_customer.id
-            ):
+            can_see_inactive = current_customer is not None and (
+                current_customer.role == CustomerRole.ADMIN
+                or (current_customer.role == CustomerRole.OWNER and restaurant.ownerId == current_customer.id)
+            )
+            if not restaurant.isActive and not can_see_inactive:
                 raise HTTPException(status_code=404, detail="Restaurant not found")
             return restaurant
         except JSONDecodeError:
