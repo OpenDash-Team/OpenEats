@@ -22,7 +22,7 @@ def test_successful_checkout(checkout_setup):
     order = service.checkout(customer)
     assert order.customerId == customer.id
     assert order.total == Decimal("10.98")
-    assert order.status == "created"
+    assert order.status == "placed"
     assert len(order.items) == 1
     assert order.items[0].quantity == 2
     assert order.items[0].unitPrice == Decimal("5.49")

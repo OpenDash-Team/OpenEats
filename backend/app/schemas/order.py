@@ -1,8 +1,18 @@
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Literal
+from enum import StrEnum
 from pydantic import BaseModel, Field
 from ..core.identifiers import generate_id
+
+
+class OrderStatus(StrEnum):
+    # placed -> preparing -> ready -> out_for_delivery -> delivered, cancelled only from placed
+    PLACED = "placed"
+    PREPARING = "preparing"
+    READY = "ready"
+    OUT_FOR_DELIVERY = "out_for_delivery"
+    DELIVERED = "delivered"
+    CANCELLED = "cancelled"
 
 
 class OrderItem(BaseModel):
@@ -24,4 +34,4 @@ class Order(BaseModel):
     total: Decimal = Field(ge=0)
     deliveryAddress: str = Field(min_length=1)
     createdAt: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    status: Literal["created"] = "created"
+    status: OrderStatus = OrderStatus.PLACED
