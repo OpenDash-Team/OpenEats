@@ -154,7 +154,7 @@ def test_menu_items_by_id_finds_items_in_nested_sections():
     assert menu_items["tea"][0] == "r1"
 
 
-# Regression: parallel saves used to overwrite each other (40 parallel creates kept only 7)
+# Regression: parallel saves used to overwrite each other (found in the M2 audit)
 
 def run_in_parallel(action, count):
     with ThreadPoolExecutor(max_workers=count) as executor:

@@ -200,6 +200,7 @@ class RestaurantService:
                 setattr(menu_item, field, value)
 
             self.repository.save_restaurants(restaurants)
+
         return menu_item
 
 
