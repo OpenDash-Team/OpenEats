@@ -37,6 +37,7 @@ def get_customer_service() -> CustomerService:
 
 
 bearer_scheme = HTTPBearer(auto_error=True)
+optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_cart_service() -> CartService:
     cart_repository = CartRepository(get_data_dir() / "carts.json")
@@ -46,7 +47,23 @@ def get_current_customer(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     customer_service: CustomerService = Depends(get_customer_service),
 ) -> Customer:
+    return _authenticate_customer(credentials, customer_service)
 
+
+def get_optional_authenticated_customer(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer_scheme),
+    customer_service: CustomerService = Depends(get_customer_service),
+) -> Customer | None:
+    if credentials is None:
+        return None
+
+    return _authenticate_customer(credentials, customer_service)
+
+
+def _authenticate_customer(
+    credentials: HTTPAuthorizationCredentials,
+    customer_service: CustomerService,
+) -> Customer:
     try:
         payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
         customer_id = payload.get("sub")
