@@ -81,7 +81,7 @@ The sample data has one account for each role, all with the password `password12
 
 | Email | Role | Can do |
 |---|---|---|
-| `customer@openeats.com` | `customer` | browse, cart, checkout, see and cancel their own orders |
+| `customer@openeats.com` | `customer` | browse, cart, checkout, see their own orders |
 | `owner@openeats.com` | `owner` | manage the restaurants they own (all sample restaurants) and see their orders |
 | `admin@openeats.com` | `admin` | manage any restaurant and see any order |
 

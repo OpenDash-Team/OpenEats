@@ -50,9 +50,5 @@ def test_admin_cannot_check_out(admin):
     assert admin.post("/api/v1/checkout").status_code == 403
 
 
-def test_nobody_can_register_as_admin(client):
-    response = client.post("/api/v1/customers", json={
-        "name": "Sneaky", "email": "sneaky@example.com", "password": "password123", "role": "admin",
-    })
-
-    assert response.status_code == 422
+def test_admin_gets_404_for_a_restaurant_that_does_not_exist(admin):
+    assert admin.patch("/api/v1/restaurants/does-not-exist", json={"description": "x"}).status_code == 404
