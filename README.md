@@ -196,21 +196,21 @@ Customer login returns a bearer token. Include it in the `Authorization` header 
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/v1/health` | `Checks if the API is running.` |
-| GET | `/api/v1/restaurants` | `Lists all the restaurants.` |
-| GET | `/api/v1/restaurants?{query}` | `Lists all the restaurants that match searching query: name=...&hasMenu=...&sort_by=...&sort_desc=...` |
-| GET | `/api/v1/restaurants/{restaurant_id}` | `Retrieves a specific restaurant by its ID.` |
-| POST | `/api/v1/restaurants` | `Creates a restaurant. Returns 201, 409 if the same name and address already exist, 422 for invalid input.` |
-| PATCH | `/api/v1/restaurants/{restaurant_id}` | `Updates only the fields sent. Returns 200, 404 for an unknown ID, 409 for a duplicate, 422 for invalid input.` |
-| PATCH | `/api/v1/restaurants/{restaurant_id}/status` | `Activates or deactivates the restaurant. Only its owner can change status; send {"isActive": true} or {"isActive": false}.` |
-| POST | `/api/v1/restaurants/{restaurant_id}/menu-items` | `Creates a new menu item. Returns 201, 404 if the restaurant is not found, 422 for invalid input.` |
-| PATCH | `/api/v1/restaurants/{restaurant_id}/menu-items/{menu_item_id}` | `Updates a menu item's fields. Returns 200, 404 if the item or restaurant is not found, 422 for invalid input.` |
-| DELETE | `/api/v1/restaurants/{restaurant_id}/menu-items/{menu_item_id}` | `Deletes a specific menu item. Returns 204 on success, 404 if not found.` |
+| GET | `/api/v1/health` | `Checks if the API is running. Returns 200.` |
+| GET | `/api/v1/restaurants` | `Lists all active restaurants. Returns 200, 400 for an invalid sort_by field, 422 for invalid query parameters, or 500 if restaurant data is invalid.` |
+| GET | `/api/v1/restaurants?{query}` | `Lists active restaurants matching name=...&hasMenu=...&sort_by=...&sort_desc=.... Returns 200, 400 for an invalid sort_by field, 422 for invalid query parameters, or 500 if restaurant data is invalid.` |
+| GET | `/api/v1/restaurants/{restaurant_id}` | `Retrieves an active restaurant by ID. Returns 200, 404 if not found or inactive, or 500 if restaurant data contains invalid JSON.` |
+| POST | `/api/v1/restaurants` | `Creates a restaurant. Returns 201, 401 if not signed in, 403 if the account is not an owner, 409 if the same name and address already exist, or 422 for invalid input.` |
+| PATCH | `/api/v1/restaurants/{restaurant_id}` | `Updates only the fields sent. Returns 200, 401 if not signed in, 403 if not the restaurant owner, 404 for an unknown ID, 409 for a duplicate, or 422 for invalid input.` |
+| PATCH | `/api/v1/restaurants/{restaurant_id}/status` | `Activates or deactivates the restaurant. Only its owner can change status; send {"isActive": true} or {"isActive": false}. Returns 200, 401 if not signed in, 403 if not the restaurant owner, 404 if the restaurant is not found, or 422 for invalid input.` |
+| POST | `/api/v1/restaurants/{restaurant_id}/menu-items` | `Creates a new menu item. Returns 201, 401 if not signed in, 403 if not the restaurant owner, 404 if the restaurant is not found, or 422 for invalid input.` |
+| PATCH | `/api/v1/restaurants/{restaurant_id}/menu-items/{menu_item_id}` | `Updates a menu item's fields. Returns 200, 401 if not signed in, 403 if not the restaurant owner, 404 if the item or restaurant is not found, or 422 for invalid input.` |
+| DELETE | `/api/v1/restaurants/{restaurant_id}/menu-items/{menu_item_id}` | `Deletes a specific menu item. Returns 204 on success, 401 if not signed in, 403 if not the restaurant owner, or 404 if the item or restaurant is not found.` |
 | POST | `/api/v1/customers` | `Registers a customer. Returns 201 (without the password), 409 if the email is already registered, 422 for invalid input.` |
 | POST | `/api/v1/login` | `Authenticates a customer and returns a bearer access token. Returns 200, 401 for invalid credentials or a deactivated account, 422 for invalid input.` |
-| POST | `/api/v1/logout` | `Logs out a customer and invalidates their token` |
-| GET | `/api/v1/customers/me` | `Returns the signed-in customer's info. Returns 401 if not signed in.` |
-| GET | `/api/v1/customers/{customer_id}/orders` | `Returns all orders for the specified customer id. No authentication required.` |
+| POST | `/api/v1/logout` | `Logs out a customer and invalidates their token. Returns 200, or 401 if not signed in or the token is invalid.` |
+| GET | `/api/v1/customers/me` | `Returns the signed-in customer's info. Returns 200, or 401 if not signed in.` |
+| GET | `/api/v1/customers/{customer_id}/orders` | `Returns orders for the specified customer ID. Requires authentication; returns 200, 401 if not signed in, or 403 if not permitted to view those orders.` |
 | PATCH | `/api/v1/customers/me` | `Updates the signed-in customer's name, email, telephone or delivery address. Returns 200, 401, 409 if the email is taken, 422 for invalid input.` |
 | DELETE | `/api/v1/customers/me` | `Deactivates the signed-in customer's account (kept but marked inactive). Returns 204, 401 if not signed in.` |
 | GET | `/api/v1/cart` | `Returns the signed-in customer's active cart (creates an empty one the first time) with current prices, subtotal and total. Returns 200, 401 if not signed in.` |
@@ -218,9 +218,9 @@ Customer login returns a bearer token. Include it in the `Authorization` header 
 | PATCH | `/api/v1/cart/items/{menu_item_id}` | `Sets an item's quantity (1-99). Returns 200, 401, 404 if the item isn't in the cart or was removed from the menu, 409 if raising the quantity of an out of stock item, 422 for an invalid quantity.` |
 | DELETE | `/api/v1/cart/items/{menu_item_id}` | `Removes an item from the cart. Returns 200 with the updated cart, 401, 404 if the item isn't in the cart.` |
 | DELETE | `/api/v1/cart` | `Clears the cart. Returns 200 with the empty cart, 401 if not signed in.` |
-| GET | `/api/v1/orders/{order_id}` | `Returns the order with the specified id. No authentication required; returns 404 if not found.` |
-| GET | `/api/v1/orders/me` | `Returns all orders belonging to the signed-in customer. Returns 401 if not signed in.` |
-| POST | `/api/v1/checkout` | `Checks out the signed-in customer's cart: checks availability and prices again, saves the order, then closes the cart. Returns 201 with the order, 401, 403 for owner or deactivated accounts, 409 if the cart is empty, has an unavailable item or there's no delivery address.` |
+| GET | `/api/v1/orders/{order_id}` | `Returns the order with the specified ID. Requires authentication. returns 200, 401 if not signed in, 403 if not permitted to view the order, or 404 if not found.` |
+| GET | `/api/v1/orders/me` | `Returns all orders belonging to the signed-in customer. Returns 200, or 401 if not signed in.` |
+| POST | `/api/v1/checkout` | `Checks out the signed-in customer's cart: checks availability and prices again, saves the order, then closes the cart. Returns 201 with the order, 401 if not signed in or the account is deactivated, 403 if the account is not a customer, or 409 if checkout validation fails (for example, an empty cart, unavailable item, or missing delivery address).` |
 
 
 ## API Documentation
