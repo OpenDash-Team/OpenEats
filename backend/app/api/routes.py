@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends, APIRouter, Path
 from json import JSONDecodeError
-from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_optional_authenticated_customer, get_cart_service, require_owner, require_restaurant_owner, get_order_service
+from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_cart_service, require_owner, require_restaurant_owner, get_order_service, get_optional_authenticated_customer, get_order_repository
 from ..schemas.restaurant import Restaurant
 from ..schemas.restaurant_query import RestaurantQuery
 from ..services.restaurant_service import RestaurantService
