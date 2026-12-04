@@ -7,7 +7,7 @@ from ..services.restaurant_service import RestaurantService
 from ..schemas.menu_item import MenuItem
 from ..schemas.menu_item_request import MenuItemCreate, MenuItemUpdate
 from ..schemas.restaurant_request import RestaurantCreate, RestaurantStatusUpdate, RestaurantUpdate
-from ..core.exceptions import DuplicateRestaurantError, RestaurantNotFoundError, DuplicateEmailError, CustomerNotFoundError, CustomerDeactivatedError, InvalidCredentialsError, MenuItemNotFoundError, MenuItemUnavailableError, DifferentRestaurantError, CartQuantityError, CartItemNotFoundError, OrderAccessDeniedError
+from ..core.exceptions import DuplicateRestaurantError, RestaurantNotFoundError, DuplicateEmailError, CustomerNotFoundError, CustomerDeactivatedError, InvalidCredentialsError, MenuItemNotFoundError, MenuItemUnavailableError, DifferentRestaurantError, CartQuantityError, CartItemNotFoundError, OrderAccessDeniedError, InvalidOrderStateError, OrderNotFoundError
 from ..schemas.customer import Customer, CustomerResponse, CustomerRole
 from ..schemas.error import ErrorResponse
 from ..schemas.cart import CartResponse
@@ -20,7 +20,7 @@ from ..schemas.token import Token
 from ..core import security
 from ..core.dependencies import get_checkout_service
 from ..services.checkout_service import CheckoutService
-from ..schemas.order import Order
+from ..schemas.order import Order, OrderCancellation, OrderStatusUpdate
 from ..core.exceptions import CheckoutValidationError, CheckoutPermissionError
 from ..services.order_service import OrderService
 from .delivery_routes import create_delivery_routes
@@ -484,6 +484,64 @@ def create_routes(api: FastAPI | APIRouter):
             return order_service.get_orders_by_customer(customer_id, current_customer)
         except OrderAccessDeniedError as e:
             raise HTTPException(status_code=403, detail=str(e))
+
+    @api.patch(
+        "/orders/{order_id}/status",
+        response_model=Order,
+        summary="Advance an order to the next fulfillment state",
+        responses={
+            401: {"model": ErrorResponse, "description": "Not signed in"},
+            403: {"model": ErrorResponse, "description": "Owner or admin access required"},
+            404: {"model": ErrorResponse, "description": "Order not found"},
+            409: {"model": ErrorResponse, "description": "Invalid order transition"},
+        },
+    )
+    def update_order_status(
+        order_id: str,
+        request: OrderStatusUpdate,
+        current_customer: Customer = Depends(get_current_customer),
+        order_service: OrderService = Depends(get_order_service),
+    ):
+        try:
+            return order_service.update_status(
+                order_id, request.status, current_customer
+            )
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except OrderNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        except InvalidOrderStateError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
+
+    @api.post(
+        "/orders/{order_id}/cancel",
+        response_model=Order,
+        summary="Cancel an eligible order",
+        responses={
+            401: {"model": ErrorResponse, "description": "Not signed in"},
+            403: {"model": ErrorResponse, "description": "Not authorized to cancel this order"},
+            404: {"model": ErrorResponse, "description": "Order not found"},
+            409: {"model": ErrorResponse, "description": "Order cannot be cancelled"},
+        },
+    )
+    def cancel_order(
+        order_id: str,
+        request: OrderCancellation | None = None,
+        current_customer: Customer = Depends(get_current_customer),
+        order_service: OrderService = Depends(get_order_service),
+    ):
+        try:
+            return order_service.cancel_order(
+                order_id,
+                current_customer,
+                reason=request.reason if request is not None else None,
+            )
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except OrderNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        except InvalidOrderStateError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
     
     @api.post(
         "/checkout",

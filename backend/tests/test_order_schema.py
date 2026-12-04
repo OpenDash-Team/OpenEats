@@ -59,3 +59,27 @@ def test_order_requires_items():
             total=Decimal("0.00"),
             deliveryAddress="123 Test Street"
         )
+
+
+@pytest.mark.parametrize("status", ["pending", "ready"])
+def test_legacy_order_statuses_are_rejected(status):
+    with pytest.raises(ValidationError):
+        Order(
+            customerId="customer123",
+            restaurantId="restaurant123",
+            cartId="cart123",
+            items=[
+                OrderItem(
+                    menuItemId="latte123",
+                    name="Latte",
+                    quantity=1,
+                    unitPrice=Decimal("5.50"),
+                    lineTotal=Decimal("5.50"),
+                )
+            ],
+            currency="CAD",
+            subtotal=Decimal("5.50"),
+            total=Decimal("5.50"),
+            deliveryAddress="123 Test Street",
+            status=status,
+        )
