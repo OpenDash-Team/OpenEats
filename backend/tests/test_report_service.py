@@ -158,3 +158,12 @@ def test_revenue_keeps_currencies_separate(tmp_path):
     totals = {report.currency: report.revenue for report in results }
 
     assert totals == {"USD": Decimal("10.00"), "CAD": Decimal("15.00")}
+
+def test_reports_do_not_modify_orders(report_setup):
+    service, repository = report_setup
+    before = repository.file_path.read_bytes()
+    service.revenue_by_restaurant()
+    service.most_ordered_items()
+    service.orders_by_status()
+    after = repository.file_path.read_bytes()
+    assert before == after
