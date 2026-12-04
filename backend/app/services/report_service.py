@@ -2,7 +2,7 @@ from collections import defaultdict, Counter
 from decimal import Decimal
 from ..repositories.order_repository import OrderRepository
 from ..schemas.report import RestaurantRevenue, TopMenuItem, OrderStatusCount
-
+from ..schemas.order import OrderStatus
 
 class ReportService:
     def __init__(self, order_repository: OrderRepository) -> None:
@@ -62,4 +62,4 @@ class ReportService:
         orders = self.order_repository.get_all_orders()
         counts = Counter(order.status for order in orders)
 
-        return [OrderStatusCount(status=status, count=count) for status, count in sorted(counts.items())]
+        return [OrderStatusCount(status=status, count=counts[status]) for status in OrderStatus]
