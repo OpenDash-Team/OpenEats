@@ -7,3 +7,29 @@ from ..schemas.report import RestaurantRevenue, TopMenuItem, OrderStatusCount
 class ReportService:
     def __init__(self, order_repository: OrderRepository) -> None:
         self.order_repository = order_repository
+
+    def revenue_by_restaurant(self) -> list[RestaurantRevenue]:
+        orders = self.order_repository.get_all_orders()
+        totals = defaultdict(lambda: Decimal("0.00")) #automatically initializes missing keys
+        names = {}
+
+        for order in sorted(orders, key=lambda order: (order.createdAt, order.id)):
+            if order.status != "delivered": continue
+
+            key = (order.restaurantId, order.currency)
+            totals[key] += order.total
+
+            if order.restaurantName: names[order.restaurantId] = order.restaurantName
+
+        results = [
+            RestaurantRevenue(
+                restaurantId=restaurant_id,
+                restaurantName=names.get(restaurant_id),
+                currency=currency,
+                revenue=revenue,
+            )
+            for (restaurant_id, currency), revenue
+            in totals.items()
+        ]
+
+        return sorted(results, key=lambda report: (report.restaurantId, report.currency))
