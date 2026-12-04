@@ -134,3 +134,27 @@ def test_top_items_tie_breaking(tmp_path):
     service = ReportService(repository)
     results = service.most_ordered_items()
     assert [item.menuItemId for item in results] == ["item-a", "item-b"]
+
+def test_revenue_keeps_currencies_separate(tmp_path):
+    repository = OrderRepository(tmp_path / "orders.json")
+
+    repository.save_orders([
+        make_order(
+            "r1", "Restaurant",
+            "i1", "Latte",
+            2, "5.00",
+            currency="USD",
+        ),
+        make_order(
+            "r1", "Restaurant",
+            "i2", "Tea",
+            3, "5.00",
+            currency="CAD",
+        ),
+    ])
+
+    service = ReportService(repository)
+    results = service.revenue_by_restaurant()
+    totals = {report.currency: report.revenue for report in results }
+
+    assert totals == {"USD": Decimal("10.00"), "CAD": Decimal("15.00")}
