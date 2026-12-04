@@ -105,3 +105,13 @@ def test_order_counts_by_status(report_setup):
     assert counts["cancelled"] == 1
     assert counts["preparing"] == 1
     assert sum(counts.values()) == 5
+
+def test_empty_reports(tmp_path):
+    repository = OrderRepository(tmp_path / "orders.json")
+    repository.save_orders([])
+    service = ReportService(repository)
+
+    assert service.revenue_by_restaurant() == []
+    assert service.most_ordered_items() == []
+    assert all(report.count == 0 for report in service.orders_by_status())
+    
