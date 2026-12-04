@@ -58,6 +58,17 @@ def test_customer_to_order_workflow(client):
 
     # Order: still there after a restart, and a later price change doesn't touch it
     set_frappuccino_price(client, owner, restaurant_id, 9.99)
+
+    new_address = "456 Bernard Ave, Kelowna"
+    response = client.patch("/api/v1/customers/me", json={"address": new_address}, headers=customer)
+    assert response.status_code == 200
+    assert response.json()["address"] == new_address
+
+    new_restaurant_name = "Renamed Starbucks"
+    response = client.patch(f"/api/v1/restaurants/{restaurant_id}", json={"name": new_restaurant_name}, headers=owner)
+    assert response.status_code == 200
+    assert response.json()["name"] == new_restaurant_name
+
     restarted = TestClient(main())
     login(restarted, "jordan@example.com")
 
