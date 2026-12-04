@@ -93,3 +93,15 @@ def test_top_items_by_quantity(report_setup):
     assert results[0].quantity == 5
     assert results[1].menuItemId == "i2"
     assert results[1].quantity == 2
+
+def test_order_counts_by_status(report_setup):
+    service, _ = report_setup
+    results = service.orders_by_status()
+    counts = {report.status: report.count
+        for report in results
+    }
+
+    assert counts["delivered"] == 3
+    assert counts["cancelled"] == 1
+    assert counts["preparing"] == 1
+    assert sum(counts.values()) == 5
