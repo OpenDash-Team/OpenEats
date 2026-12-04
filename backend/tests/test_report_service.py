@@ -114,4 +114,23 @@ def test_empty_reports(tmp_path):
     assert service.revenue_by_restaurant() == []
     assert service.most_ordered_items() == []
     assert all(report.count == 0 for report in service.orders_by_status())
-    
+
+def test_top_items_tie_breaking(tmp_path):
+    repository = OrderRepository(tmp_path / "orders.json")
+
+    repository.save_orders([
+        make_order(
+            "r1", "Restaurant",
+            "item-b", "Burger",
+            2, "5.00",
+        ),
+        make_order(
+            "r1", "Restaurant",
+            "item-a", "Latte",
+            2, "5.00",
+        ),
+    ])
+
+    service = ReportService(repository)
+    results = service.most_ordered_items()
+    assert [item.menuItemId for item in results] == ["item-a", "item-b"]
