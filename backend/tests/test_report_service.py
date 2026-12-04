@@ -77,3 +77,4 @@ def report_setup(tmp_path):
     repository.save_orders(orders)
     service = ReportService(repository)
     return service, repository
+
