@@ -93,11 +93,29 @@ def test_customer_to_order_workflow(client):
     assert Decimal(historical_order["items"][0]["unitPrice"]) == Decimal("6.50")
     assert Decimal(historical_order["total"]) == Decimal("13.00")
 
-    restarted = TestClient(main())
-    login(restarted, "jordan@example.com")
+    #adjusted for 2 orders
+    with TestClient(main()) as restarted:
+        restarted_customer = login(restarted, "jordan@example.com")
+        response = restarted.get("/api/v1/orders/me", headers=restarted_customer,)
+        assert response.status_code == 200
+        history = {entry["id"]: entry for entry in response.json()}
+        assert set(history) == {order["id"], second_order["id"],}
+        assert history[order["id"]] == order
+        assert history[second_order["id"]] == second_order
 
     saved = OrderRepository(REAL_DATA / "orders.json").get_all_orders()
-    assert [o.id for o in saved] == [order["id"]]
+    saved_by_id = {entry.id: entry for entry in saved}
+    assert len(saved) == 2
+    first_saved = saved_by_id[order["id"]]
+    second_saved = saved_by_id[second_order["id"]]
+
+    assert first_saved.restaurantName == original_restaurant_name
+    assert first_saved.deliveryAddress == "1 Main St, Kelowna"
+    assert first_saved.total == Decimal("13.00")
+    assert second_saved.restaurantName == new_restaurant_name
+    assert second_saved.deliveryAddress == new_address
+    assert second_saved.total == Decimal("9.99")
+
     assert saved[0].items[0].name.startswith("Caramel Ribbon Crunch")
     assert saved[0].items[0].unitPrice == Decimal("6.5")
     assert saved[0].total == Decimal("13.00")
