@@ -57,3 +57,9 @@ class ReportService:
         ]
 
         return sorted(results,key=lambda report: (-report.quantity,report.restaurantId, report.menuItemId))
+
+    def orders_by_status(self) -> list[OrderStatusCount]:
+        orders = self.order_repository.get_all_orders()
+        counts = Counter(order.status for order in orders)
+
+        return [OrderStatusCount(status=status, count=count) for status, count in sorted(counts.items())]
