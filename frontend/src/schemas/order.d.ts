@@ -2,6 +2,7 @@ interface Order {
     id: string;
     customerId: string;
     restaurantId: string;
+    restaurantName: string | null;
     cartId: string;
     items: OrderItem[];
     currency: string;

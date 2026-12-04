@@ -31,6 +31,7 @@ def test_customer_to_order_workflow(client):
     # Restaurant and menu: find the restaurant that sells the item
     restaurants = client.get("/api/v1/restaurants?name=Starbucks").json()
     restaurant_id = restaurants[0]["id"]
+    original_restaurant_name = restaurants[0]["name"]
     assert client.get(f"/api/v1/restaurants/{restaurant_id}").status_code == 200
 
     # Cart: add the item, backend works out the total
@@ -45,11 +46,14 @@ def test_customer_to_order_workflow(client):
     response = client.post("/api/v1/checkout", headers=customer)
     assert response.status_code == 201
     order = response.json()
+    assert order["restaurantName"] == original_restaurant_name
     assert order["customerId"] == registered.json()["id"]
     assert order["restaurantId"] == restaurant_id
     assert order["deliveryAddress"] == "1 Main St, Kelowna"
-    assert order["items"][0]["unitPrice"] == "6.5"
-    assert order["total"] == "13.00"
+
+    #avoids failures caused by equivalent decimal representations like 6.5 and 6.50
+    assert Decimal(order["items"][0]["unitPrice"]) == Decimal("6.50")
+    assert Decimal(order["total"]) == Decimal("13.00")
     assert client.get("/api/v1/cart", headers=customer).json()["items"] == []
 
     # Order: still there after a restart, and a later price change doesn't touch it
