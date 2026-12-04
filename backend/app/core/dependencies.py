@@ -102,6 +102,12 @@ def require_owner_or_admin(
 
     return current_customer
 
+def require_admin(current_customer: Customer = Depends(get_current_customer)) -> Customer:
+    if current_customer.role != CustomerRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin role required",)
+
+    return current_customer
+
 
 def require_restaurant_owner(
     restaurant_id: str,
