@@ -1,3 +1,16 @@
+import pytest
+from decimal import Decimal
+from backend.app.schemas.offer import Offer
+from backend.app.schemas.menu_item_request import MenuItemUpdate
+
+RESTAURANT_ID = "NwYJoaOHusWdiqXpM7mQH"
+MENU_ITEM_ID = "F5hn9s3VD9qzKsLV4z8CW"
+
+MENU_ITEM_URL = (
+    f"/api/v1/restaurants/{RESTAURANT_ID}"
+    f"/menu-items/{MENU_ITEM_ID}"
+)
+
 def test_create_menu_item_endpoint(owner_client):
     response = owner_client.post(
         "/api/v1/restaurants/NwYJoaOHusWdiqXpM7mQH/menu-items",
@@ -187,3 +200,96 @@ def test_create_menu_item_rejects_negative_price(owner_client):
 
     assert response.status_code == 422
 
+def test_update_menu_item_offer(owner_client):
+    response = owner_client.patch(
+        MENU_ITEM_URL,
+        json={
+            "offers": {
+                "price": 6.50,
+                "priceCurrency": "USD",
+                "availability": "https://schema.org/InStock",
+            }
+        },
+    )
+
+    assert response.status_code == 200
+    offer = response.json()["offers"]
+    assert Decimal(offer["price"]) == Decimal("6.50")
+    assert offer["priceCurrency"] == "USD"
+
+def test_update_menu_item_multiple_offers(owner_client):
+    response = owner_client.patch(
+        MENU_ITEM_URL,
+        json={
+            "offers": [
+                {
+                    "price": 5.00,
+                    "priceCurrency": "USD",
+                    "availability": "https://schema.org/OutOfStock",
+                },
+                {
+                    "price": 6.50,
+                    "priceCurrency": "USD",
+                    "availability": "https://schema.org/InStock",
+                },
+            ]
+        },
+    )
+
+    assert response.status_code == 200
+    offers = response.json()["offers"]
+    assert len(offers) == 2
+    assert Decimal(offers[1]["price"]) == Decimal("6.50")
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"offers": None},
+        {
+            "description": "Valid description",
+            "offers": None,
+        },
+        {
+            "description": "Valid description",
+            "name": None,
+        },
+        {
+            "name": "Valid name",
+            "description": None,
+        },
+        {
+            "description": "Valid description",
+            "suitableForDiet": None,
+        },
+    ],
+)
+def test_update_menu_item_rejects_null(
+    owner_client,
+    payload,
+):
+    response = owner_client.patch(
+        MENU_ITEM_URL,
+        json=payload,
+    )
+
+    assert response.status_code == 422
+
+from backend.app.core.dependencies import get_restaurant_service
+
+
+def test_updated_offer_remains_pydantic_model():
+    service = get_restaurant_service()
+
+    request = MenuItemUpdate(
+        offers=Offer(
+            price=Decimal("6.50"),
+            priceCurrency="USD",
+            availability="https://schema.org/InStock",
+        )
+    )
+
+    updated_item = service.update_menu_item(RESTAURANT_ID, MENU_ITEM_ID,request)
+
+    assert isinstance(updated_item.offers, Offer)
+
+    assert updated_item.offers.price == Decimal("6.50")
