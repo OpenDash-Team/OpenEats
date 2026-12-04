@@ -73,6 +73,21 @@ def test_customer_to_order_workflow(client):
     assert response.status_code == 200
     historical_order = response.json()
 
+    response = client.post("/api/v1/cart/items", json={"menuItemId": FRAPPUCCINO, "quantity": 1,}, headers=customer)
+    assert response.status_code == 200
+    assert Decimal(response.json()["total"]) == Decimal("9.99")
+
+    response = client.post("/api/v1/checkout", headers=customer)
+    assert response.status_code == 201
+    second_order = response.json()
+    assert second_order["id"] != order["id"]
+    assert second_order["cartId"] != order["cartId"]
+
+    assert second_order["restaurantName"] == new_restaurant_name
+    assert second_order["deliveryAddress"] == new_address
+    assert Decimal(second_order["items"][0]["unitPrice"]) == Decimal("9.99")
+    assert Decimal(second_order["total"]) == Decimal("9.99")
+
     assert historical_order["restaurantName"] == original_restaurant_name
     assert historical_order["deliveryAddress"] == "1 Main St, Kelowna"
     assert Decimal(historical_order["items"][0]["unitPrice"]) == Decimal("6.50")
