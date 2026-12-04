@@ -1,6 +1,6 @@
 from decimal import Decimal
 from pydantic import BaseModel, Field
-
+from .order import OrderStatus
 
 class RestaurantRevenue(BaseModel):
     restaurantId: str
@@ -17,5 +17,5 @@ class TopMenuItem(BaseModel):
 
 
 class OrderStatusCount(BaseModel):
-    status: str
+    status: OrderStatus
     count: int = Field(ge=0)

@@ -14,7 +14,8 @@ class ReportService:
         names = {}
 
         for order in sorted(orders, key=lambda order: (order.createdAt, order.id)):
-            if order.status != "delivered": continue
+            if order.status != OrderStatus.DELIVERED:
+                continue
 
             key = (order.restaurantId, order.currency)
             totals[key] += order.total
