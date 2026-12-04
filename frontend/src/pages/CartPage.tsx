@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Button, Card, Col, Container, Row } from 'react-bootstrap'
+import { Button, Col, Container, Row } from 'react-bootstrap'
 import CartItemCard from '../components/cart_page/CartItemCard'
 import CartSummary from '../components/cart_page/CartSummary'
+import OrderConfirmation from '../components/cart_page/OrderConfirmation'
 import UserPageLayout from '../components/shared/UserPageLayout'
 import { fetchCart } from '../api/fetchCart'
 import { updateCartItem } from '../api/updateCartItem'
@@ -68,23 +69,13 @@ const CartPage = () => {
         <UserPageLayout className="gap-4">
             <Container>
                 <h2>Your Cart</h2>
-                <p className="text-secondary-emphasis">Review your order before checkout</p>
+                <p className="text-secondary-emphasis">{order ? 'Your order has been placed.' : 'Review your order before checkout'}</p>
             </Container>
 
             <Container>
                 { loading && <p className="text-secondary-emphasis">Loading...</p> }
                 { error && <p role="alert" className="text-danger">{error}</p> }
-                { order &&
-                    <Card>
-                        <Card.Body>
-                            <Card.Title className="fs-6 fw-bold">Order placed</Card.Title>
-                            <Card.Text className="fs-7 text-secondary-emphasis">Order {order.id}</Card.Text>
-                            {order.items.map((item) => <p key={item.menuItemId} className="fs-7 mb-1">{item.quantity} × {item.name} — {item.lineTotal} {order.currency}</p>)}
-                            <p className="fs-7 mt-3 mb-1">Total: {order.total} {order.currency}</p>
-                            <p className="fs-7 mb-0">Delivery address: {order.deliveryAddress}</p>
-                        </Card.Body>
-                    </Card>
-                }
+                { order && <OrderConfirmation order={order} /> }
                 { cart &&
                     <Row className="g-4">
                         <Col md={8} className="d-flex flex-column gap-3">
