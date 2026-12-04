@@ -20,7 +20,12 @@ class MenuItemUpdate(BaseModel):
     offers: Offer | list[Offer] | None = None
 
     @model_validator(mode="after")
-    def check_at_least_one_field(self):
-        if all(value is None for value in self.model_dump().values()):
+    def validate_update_fields(self):
+        if not self.model_fields_set:
             raise ValueError("At least one field must be provided")
+
+        for field in self.model_fields_set:
+            if getattr(self, field) is None:
+                raise ValueError(f"'{field}' cannot be null")
+
         return self

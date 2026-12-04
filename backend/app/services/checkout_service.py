@@ -86,12 +86,13 @@ class CheckoutService:
                 new_order = Order(
                     customerId=customer.id,
                     restaurantId=cart.restaurantId,
+                    restaurantName=restaurant.name,
                     cartId=cart.id,
                     items=order_items,
                     currency=currency,
                     subtotal=subtotal,
                     total=total,
-                    deliveryAddress=customer.address,
+                    deliveryAddress=customer.address
                     createdAt=created_at,
                     statusHistory=[
                         OrderStatusChange(

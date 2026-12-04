@@ -54,6 +54,7 @@ class Order(BaseModel):
     id: str = Field(default_factory=generate_id, frozen=True)
     customerId: str
     restaurantId: str
+    restaurantName: str | None = Field(default=None, min_length=1, frozen=True) #backward compatibility with existing Milestone 2 data
     cartId: str
     items: list[OrderItem] = Field(min_length=1)
     currency: str = Field(min_length=3, max_length=3)
