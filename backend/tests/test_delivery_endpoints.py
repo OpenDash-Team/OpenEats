@@ -134,3 +134,12 @@ def test_invalid_progress_body_returns_422(owner_client, ready_order, body):
 def test_unknown_delivery_returns_404(owner_client):
     assert owner_client.get("/api/v1/deliveries/nope").status_code == 404
     assert owner_client.patch("/api/v1/deliveries/nope/status", json={"status": "picked_up"}).status_code == 404
+
+
+def test_delivery_whose_order_is_missing_returns_404(owner_client, ready_order):
+    # Regression (found in review): a missing order used to give a 500
+    delivery_id = owner_client.post("/api/v1/deliveries", json={"orderId": ready_order["id"], "driverId": DRIVER}).json()["id"]
+    OrderRepository(REAL_DATA / "orders.json").save_orders([])
+
+    assert owner_client.patch(f"/api/v1/deliveries/{delivery_id}/driver", json={"driverId": DRIVER}).status_code == 404
+    assert owner_client.patch(f"/api/v1/deliveries/{delivery_id}/status", json={"status": "picked_up"}).status_code == 404

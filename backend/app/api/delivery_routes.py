@@ -114,7 +114,7 @@ def create_delivery_routes(api: FastAPI | APIRouter):
             return delivery_service.assign_driver(delivery_id, request.driverId, current_customer)
         except OrderAccessDeniedError as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
-        except (DeliveryNotFoundError, DriverNotFoundError) as e:
+        except (DeliveryNotFoundError, OrderNotFoundError, DriverNotFoundError) as e:
             raise HTTPException(status_code=404, detail=str(e)) from e
         except InvalidDeliveryStateError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
@@ -140,7 +140,7 @@ def create_delivery_routes(api: FastAPI | APIRouter):
             return delivery_service.update_progress(delivery_id, request.status, current_customer)
         except OrderAccessDeniedError as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
-        except DeliveryNotFoundError as e:
+        except (DeliveryNotFoundError, OrderNotFoundError) as e:
             raise HTTPException(status_code=404, detail=str(e)) from e
         except InvalidDeliveryStateError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
