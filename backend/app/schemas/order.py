@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import StrEnum
+from typing import Self
 from pydantic import BaseModel, ConfigDict, Field
 from ..core.identifiers import generate_id
 
@@ -15,7 +16,7 @@ class OrderStatus(StrEnum):
     CANCELLED = "cancelled"
 
     @classmethod
-    def _missing_(cls, value: object) -> OrderStatus | None:
+    def _missing_(cls, value: object) -> Self | None:
         if value in ("pending", "ready"):
             return cls.READY_FOR_DELIVERY if value == "ready" else cls.PLACED
         return None
