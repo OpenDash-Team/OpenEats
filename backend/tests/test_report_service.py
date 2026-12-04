@@ -84,3 +84,12 @@ def test_revenue_only_includes_delivered_orders(report_setup):
     revenue = {report.restaurantId: report.revenue for report in results}
 
     assert revenue == {"r1": Decimal("25.00"), "r2": Decimal("18.00")}
+
+def test_top_items_by_quantity(report_setup):
+    service, _ = report_setup
+    results = service.most_ordered_items()
+    assert len(results) == 2
+    assert results[0].menuItemId == "i1"
+    assert results[0].quantity == 5
+    assert results[1].menuItemId == "i2"
+    assert results[1].quantity == 2
