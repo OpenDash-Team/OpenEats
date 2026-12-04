@@ -78,3 +78,9 @@ def report_setup(tmp_path):
     service = ReportService(repository)
     return service, repository
 
+def test_revenue_only_includes_delivered_orders(report_setup):
+    service, _ = report_setup
+    results = service.revenue_by_restaurant()
+    revenue = {report.restaurantId: report.revenue for report in results}
+
+    assert revenue == {"r1": Decimal("25.00"), "r2": Decimal("18.00")}
