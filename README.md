@@ -137,21 +137,22 @@ Open the URL printed by Vite (normally `http://localhost:5173/`).
 
 Install Docker with Docker Compose.
 
-### Sample Data (Optional, First Run Only)
+### Sample Data (Optional)
 
-To start with the sample restaurants, move `backend/sample-data` to `data` in the repository root before starting the application.
-
-#### Linux / macOS
+`ADD_DEMO_DATA` defaults to `false`. Set it to `true` in your Compose environment to add the sample customers, restaurants, and drivers when the container starts. For example:
 
 ```bash
-mv backend/sample-data ./data
+ADD_DEMO_DATA=true docker compose up --build -d
 ```
 
-#### Windows
+On PowerShell, use `$env:ADD_DEMO_DATA = "true"` before `docker compose up --build -d`.
+Existing records are preserved, and sample records are added only when their IDs are missing. Turning the flag off does not remove previously added data. The bind-mounted `data` directory must be writable by container user `1000:1000`.
 
-```powershell
-Move-Item backend/sample-data data
-```
+| Role | Email | Password |
+|---|---|---|
+| Customer | `customer@openeats.com` | `password123` |
+| Owner | `owner@openeats.com` | `password123` |
+| Admin | `admin@openeats.com` | `password123` |
 
 ### Start the Application
 
