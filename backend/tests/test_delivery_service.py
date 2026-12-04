@@ -34,7 +34,7 @@ ADMIN = person("admin", CustomerRole.ADMIN)
 CUSTOMER = person("customer")
 
 
-def order(order_id, status=OrderStatus.READY):
+def order(order_id, status=OrderStatus.READY_FOR_DELIVERY):
     item = OrderItem(menuItemId="latte", name="Latte", quantity=1, unitPrice=Decimal("5.00"), lineTotal=Decimal("5.00"))
     return Order(id=order_id, customerId="customer", restaurantId="cafe", cartId=f"cart-{order_id}", items=[item],
                  currency="CAD", subtotal=Decimal("5.00"), total=Decimal("5.00"), deliveryAddress="1 Main St", status=status)
@@ -136,6 +136,12 @@ def test_full_delivery_keeps_the_order_in_step(service, repos):
     delivered = service.update_progress(delivery.id, DeliveryStatus.DELIVERED, OWNER)
     assert delivered.status == DeliveryStatus.DELIVERED
     assert order_status(repos, "ready") == OrderStatus.DELIVERED
+    completed_order = OrderRepository(repos / "orders.json").get_order_by_id("ready")
+    assert completed_order.completedAt is not None
+    assert [entry.status for entry in completed_order.statusHistory] == [
+        OrderStatus.OUT_FOR_DELIVERY,
+        OrderStatus.DELIVERED,
+    ]
 
 
 def test_driver_is_required_before_pickup(service, repos):
@@ -144,7 +150,7 @@ def test_driver_is_required_before_pickup(service, repos):
     with pytest.raises(InvalidDeliveryStateError, match="driver must be assigned"):
         service.update_progress(delivery.id, DeliveryStatus.PICKED_UP, OWNER)
 
-    assert order_status(repos, "ready") == OrderStatus.READY
+    assert order_status(repos, "ready") == OrderStatus.READY_FOR_DELIVERY
 
 
 def test_steps_cant_be_skipped(service, repos):
@@ -153,7 +159,7 @@ def test_steps_cant_be_skipped(service, repos):
     with pytest.raises(InvalidDeliveryStateError):
         service.update_progress(delivery.id, DeliveryStatus.DELIVERED, OWNER)
 
-    assert order_status(repos, "ready") == OrderStatus.READY
+    assert order_status(repos, "ready") == OrderStatus.READY_FOR_DELIVERY
 
 
 @pytest.mark.parametrize("status", [DeliveryStatus.PENDING, DeliveryStatus.ASSIGNED])

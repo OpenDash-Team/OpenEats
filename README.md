@@ -197,6 +197,8 @@ The API provides the following endpoints:
 
 Customer login returns a bearer token. Include it in the `Authorization` header when calling the `/customers/me`, `/cart`, and `/orders/me` endpoints. In Swagger at `/api/v1/docs`, use **Authorize** and paste the `access_token` value from the login response; Swagger adds the `Bearer` prefix.
 
+Orders progress through `placed` → `preparing` → `ready_for_delivery` → `out_for_delivery` → `delivered`. Restaurant owners/admins advance the fulfillment states one step at a time; delivery updates the final two states. Customers can cancel their own placed orders. Restaurant owners/admins can cancel any order before delivery completion and must provide a reason. Status changes, cancellation/completion timestamps, and the original order details remain part of the stored order.
+
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/v1/health` | `Checks if the API is running. Returns 200.` |
@@ -223,9 +225,11 @@ Customer login returns a bearer token. Include it in the `Authorization` header 
 | DELETE | `/api/v1/cart` | `Clears the cart. Returns 200 with the empty cart, 401 if not signed in.` |
 | GET | `/api/v1/orders/{order_id}` | `Returns the order with the specified ID. Requires authentication. returns 200, 401 if not signed in, 403 if not permitted to view the order, or 404 if not found.` |
 | GET | `/api/v1/orders/me` | `Returns all orders belonging to the signed-in customer. Returns 200, or 401 if not signed in.` |
+| PATCH | `/api/v1/orders/{order_id}/status` | `Advances an order from placed to preparing or from preparing to ready_for_delivery. Restaurant owner or admin only; transitions cannot be skipped. Returns 200, 401, 403, 404, or 409 for an invalid transition.` |
+| POST | `/api/v1/orders/{order_id}/cancel` | `Cancels an eligible order. Customers may cancel their own placed orders; restaurant owners/admins may cancel non-completed orders and must include a reason. Returns 200, 401, 403, 404, or 409 if cancellation is not allowed.` |
 | POST | `/api/v1/checkout` | `Checks out the signed-in customer's cart: checks availability and prices again, saves the order, then closes the cart. Returns 201 with the order, 401 if not signed in or the account is deactivated, 403 if the account is not a customer, or 409 if checkout validation fails (for example, an empty cart, unavailable item, or missing delivery address).` |
 | GET | `/api/v1/drivers` | `Lists the drivers that can be assigned. Owner or admin only. Returns 200, 401, 403.` |
-| POST | `/api/v1/deliveries` | `Creates a delivery for a ready order, optionally with a driver. Restaurant owner or admin. Returns 201, 401, 403, 404 for an unknown order or driver, 409 if the order isn't ready or already has an active delivery.` |
+| POST | `/api/v1/deliveries` | `Creates a delivery for a ready_for_delivery order, optionally with a driver. Restaurant owner or admin. Returns 201, 401, 403, 404 for an unknown order or driver, 409 if the order isn't ready for delivery or already has an active delivery.` |
 | GET | `/api/v1/deliveries/{delivery_id}` | `Returns a delivery. The order's customer, the restaurant owner or an admin. Returns 200, 401, 403, 404.` |
 | GET | `/api/v1/orders/{order_id}/delivery` | `Returns the delivery of an order, so a customer can follow it. Returns 200, 401, 403, 404 if there's no delivery yet.` |
 | PATCH | `/api/v1/deliveries/{delivery_id}/driver` | `Assigns a driver. Returns 200, 401, 403, 404, 409 after pickup.` |

@@ -59,3 +59,51 @@ def test_order_requires_items():
             total=Decimal("0.00"),
             deliveryAddress="123 Test Street"
         )
+
+
+def test_legacy_pending_orders_are_read_as_placed():
+    order = Order(
+        customerId="customer123",
+        restaurantId="restaurant123",
+        cartId="cart123",
+        items=[
+            OrderItem(
+                menuItemId="latte123",
+                name="Latte",
+                quantity=1,
+                unitPrice=Decimal("5.50"),
+                lineTotal=Decimal("5.50"),
+            )
+        ],
+        currency="CAD",
+        subtotal=Decimal("5.50"),
+        total=Decimal("5.50"),
+        deliveryAddress="123 Test Street",
+        status="pending",
+    )
+
+    assert order.status == "placed"
+
+
+def test_legacy_ready_orders_are_read_as_ready_for_delivery():
+    order = Order(
+        customerId="customer123",
+        restaurantId="restaurant123",
+        cartId="cart123",
+        items=[
+            OrderItem(
+                menuItemId="latte123",
+                name="Latte",
+                quantity=1,
+                unitPrice=Decimal("5.50"),
+                lineTotal=Decimal("5.50"),
+            )
+        ],
+        currency="CAD",
+        subtotal=Decimal("5.50"),
+        total=Decimal("5.50"),
+        deliveryAddress="123 Test Street",
+        status="ready",
+    )
+
+    assert order.status == "ready_for_delivery"

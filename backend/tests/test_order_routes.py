@@ -9,8 +9,9 @@ from backend.app.core.dependencies import (
     get_restaurant_service,
 )
 from backend.app.main import main
+from backend.app.repositories.order_repository import OrderRepository
 from backend.app.schemas.customer import Customer, CustomerRole
-from backend.app.schemas.order import Order, OrderItem
+from backend.app.schemas.order import Order, OrderItem, OrderStatus
 from backend.app.schemas.restaurant import Restaurant
 
 
@@ -177,3 +178,74 @@ def test_get_my_orders_requires_authentication_and_only_returns_own_orders(app):
     assert unauthenticated_response.status_code == 401
     assert authenticated_response.status_code == 200
     assert [item["id"] for item in authenticated_response.json()] == ["order123"]
+
+
+def test_owner_can_advance_and_cancel_order_through_api(app, tmp_path):
+    repository = OrderRepository(tmp_path / "orders.json")
+    repository.save_orders([make_order("customer123", "order123")])
+    app.dependency_overrides[get_order_repository] = lambda: repository
+    app.dependency_overrides[get_restaurant_service] = lambda: FakeRestaurantService(
+        [make_restaurant("restaurant123", "owner123")]
+    )
+    app.dependency_overrides[get_current_customer] = lambda: make_customer(
+        "owner123", CustomerRole.OWNER
+    )
+    client = TestClient(app)
+
+    skipped_response = client.patch(
+        "/api/v1/orders/order123/status",
+        json={"status": "ready_for_delivery"},
+    )
+    preparing_response = client.patch(
+        "/api/v1/orders/order123/status",
+        json={"status": "preparing"},
+    )
+    cancelled_response = client.post(
+        "/api/v1/orders/order123/cancel",
+        json={"reason": "Unable to fulfill"},
+    )
+
+    assert preparing_response.status_code == 200
+    assert preparing_response.json()["status"] == "preparing"
+    assert skipped_response.status_code == 409
+    assert cancelled_response.status_code == 200
+    assert cancelled_response.json()["status"] == "cancelled"
+    assert cancelled_response.json()["statusHistory"][-1]["reason"] == (
+        "Unable to fulfill"
+    )
+
+
+def test_customer_cannot_cancel_another_customers_order(app, tmp_path):
+    repository = OrderRepository(tmp_path / "orders.json")
+    repository.save_orders([make_order("customer123", "order123")])
+    app.dependency_overrides[get_order_repository] = lambda: repository
+    app.dependency_overrides[get_current_customer] = lambda: make_customer("customer456")
+    client = TestClient(app)
+
+    response = client.post("/api/v1/orders/order123/cancel", json={})
+
+    assert response.status_code == 403
+    assert repository.get_order_by_id("order123").status == OrderStatus.PLACED
+
+
+def test_completed_order_cannot_be_cancelled_through_api(app, tmp_path):
+    repository = OrderRepository(tmp_path / "orders.json")
+    completed_order = make_order("customer123", "order123")
+    completed_order.status = OrderStatus.DELIVERED
+    repository.save_orders([completed_order])
+    app.dependency_overrides[get_order_repository] = lambda: repository
+    app.dependency_overrides[get_restaurant_service] = lambda: FakeRestaurantService(
+        [make_restaurant("restaurant123", "owner123")]
+    )
+    app.dependency_overrides[get_current_customer] = lambda: make_customer(
+        "owner123", CustomerRole.OWNER
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/v1/orders/order123/cancel",
+        json={"reason": "No longer needed"},
+    )
+
+    assert response.status_code == 409
+    assert repository.get_order_by_id("order123").status == OrderStatus.DELIVERED

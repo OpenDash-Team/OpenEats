@@ -40,7 +40,7 @@ def ready_order(alex):
     alex.patch("/api/v1/customers/me", json={"address": "1 Main St"})
     alex.post("/api/v1/cart/items", json={"menuItemId": FRAPPUCCINO, "quantity": 1})
     order = alex.post("/api/v1/checkout").json()
-    set_order_status(order["id"], OrderStatus.READY)
+    set_order_status(order["id"], OrderStatus.READY_FOR_DELIVERY)
     return order
 
 
@@ -65,6 +65,56 @@ def test_full_delivery_through_the_api(owner_client, alex, ready_order):
 
     # the customer can follow their order's delivery
     assert alex.get(f"/api/v1/orders/{ready_order['id']}/delivery").json()["id"] == delivery_id
+
+
+def test_full_order_lifecycle_through_the_api(owner_client, alex):
+    alex.patch("/api/v1/customers/me", json={"address": "1 Main St"})
+    alex.post("/api/v1/cart/items", json={"menuItemId": FRAPPUCCINO, "quantity": 1})
+    checkout = alex.post("/api/v1/checkout")
+    assert checkout.status_code == 201
+    order = checkout.json()
+    assert order["status"] == "placed"
+
+    preparing = owner_client.patch(
+        f"/api/v1/orders/{order['id']}/status",
+        json={"status": "preparing"},
+    )
+    ready = owner_client.patch(
+        f"/api/v1/orders/{order['id']}/status",
+        json={"status": "ready_for_delivery"},
+    )
+    assert preparing.status_code == 200
+    assert ready.status_code == 200
+
+    created = owner_client.post(
+        "/api/v1/deliveries",
+        json={"orderId": order["id"], "driverId": DRIVER},
+    )
+    assert created.status_code == 201
+    delivery_id = created.json()["id"]
+
+    picked_up = owner_client.patch(
+        f"/api/v1/deliveries/{delivery_id}/status",
+        json={"status": "picked_up"},
+    )
+    delivered = owner_client.patch(
+        f"/api/v1/deliveries/{delivery_id}/status",
+        json={"status": "delivered"},
+    )
+    assert picked_up.status_code == 200
+    assert delivered.status_code == 200
+
+    retrieved_order = alex.get(f"/api/v1/orders/{order['id']}").json()
+    assert retrieved_order["status"] == "delivered"
+    assert retrieved_order["completedAt"] is not None
+    assert [entry["status"] for entry in retrieved_order["statusHistory"]] == [
+        "placed",
+        "preparing",
+        "ready_for_delivery",
+        "out_for_delivery",
+        "delivered",
+    ]
+    assert retrieved_order["items"] == order["items"]
 
 
 def test_pickup_without_driver_returns_409(owner_client, ready_order):

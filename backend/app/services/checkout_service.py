@@ -1,9 +1,11 @@
+from datetime import datetime, timezone
+
 from ..core.exceptions import CheckoutValidationError, CheckoutPermissionError
 from ..repositories.cart_repository import CartRepository
 from ..repositories.order_repository import OrderRepository
 from ..services.restaurant_service import RestaurantService
 from ..schemas.customer import Customer, CustomerRole
-from ..schemas.order import Order, OrderItem
+from ..schemas.order import Order, OrderItem, OrderStatus, OrderStatusChange
 from .cart_pricing import CartPricingError, price_cart
 
 class CheckoutService:
@@ -80,6 +82,7 @@ class CheckoutService:
 
                 assert currency is not None
 
+                created_at = datetime.now(timezone.utc)
                 new_order = Order(
                     customerId=customer.id,
                     restaurantId=cart.restaurantId,
@@ -89,6 +92,15 @@ class CheckoutService:
                     subtotal=subtotal,
                     total=total,
                     deliveryAddress=customer.address,
+                    createdAt=created_at,
+                    statusHistory=[
+                        OrderStatusChange(
+                            status=OrderStatus.PLACED,
+                            changedAt=created_at,
+                            actorId=customer.id,
+                            actorRole=customer.role,
+                        )
+                    ],
                 )
 
                 # persist the order first
