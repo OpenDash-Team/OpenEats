@@ -20,6 +20,7 @@ from backend.app.schemas.restricted_diet import RestrictedDiet
 def test_successful_checkout(checkout_setup):
     (service, customer, cart_repo,order_repo, _, _,) = checkout_setup
     order = service.checkout(customer)
+    assert order.restaurantName == "Test Cafe"
     assert order.customerId == customer.id
     assert order.total == Decimal("10.98")
     assert order.status == "placed"
