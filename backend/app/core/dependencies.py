@@ -133,15 +133,16 @@ def get_order_repository() -> OrderRepository:
     return OrderRepository(get_data_dir() / "orders.json")
 
 
+def get_delivery_repository() -> DeliveryRepository:
+    return DeliveryRepository(get_data_dir() / "deliveries.json")
+
+
 def get_order_service(
     order_repository: OrderRepository = Depends(get_order_repository),
     restaurant_service: RestaurantService = Depends(get_restaurant_service),
+    delivery_repository: DeliveryRepository = Depends(get_delivery_repository),
 ) -> OrderService:
-    return OrderService(order_repository, restaurant_service)
-
-
-def get_delivery_repository() -> DeliveryRepository:
-    return DeliveryRepository(get_data_dir() / "deliveries.json")
+    return OrderService(order_repository, restaurant_service, delivery_repository)
 
 
 def get_driver_repository() -> DriverRepository:

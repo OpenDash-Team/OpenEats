@@ -8,11 +8,12 @@ from ..core.identifiers import generate_id
 
 
 class DeliveryStatus(StrEnum):
-    # pending -> assigned (driver set) -> picked_up -> delivered
+    # pending -> assigned (driver set) -> picked_up -> delivered; pending and assigned can be cancelled
     PENDING = "pending"
     ASSIGNED = "assigned"
     PICKED_UP = "picked_up"
     DELIVERED = "delivered"
+    CANCELLED = "cancelled"
 
 
 class Delivery(BaseModel):

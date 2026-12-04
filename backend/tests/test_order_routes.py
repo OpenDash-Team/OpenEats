@@ -249,3 +249,10 @@ def test_completed_order_cannot_be_cancelled_through_api(app, tmp_path):
 
     assert response.status_code == 409
     assert repository.get_order_by_id("order123").status == OrderStatus.DELIVERED
+
+
+def test_order_status_routes_document_authentication_errors(app):
+    paths = app.openapi()["paths"]
+
+    assert "401" in paths["/api/v1/orders/{order_id}/status"]["patch"]["responses"]
+    assert "401" in paths["/api/v1/orders/{order_id}/cancel"]["post"]["responses"]

@@ -67,6 +67,49 @@ def test_full_delivery_through_the_api(owner_client, alex, ready_order):
     assert alex.get(f"/api/v1/orders/{ready_order['id']}/delivery").json()["id"] == delivery_id
 
 
+@pytest.mark.parametrize("assign_driver", [False, True])
+def test_cancelling_order_cancels_pending_or_assigned_delivery(
+    owner_client, alex, ready_order, assign_driver
+):
+    delivery = owner_client.post(
+        "/api/v1/deliveries",
+        json={
+            "orderId": ready_order["id"],
+            **({"driverId": DRIVER} if assign_driver else {}),
+        },
+    ).json()
+
+    cancelled = owner_client.post(
+        f"/api/v1/orders/{ready_order['id']}/cancel",
+        json={"reason": "Unable to fulfill"},
+    )
+
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "cancelled"
+    assert owner_client.get(f"/api/v1/deliveries/{delivery['id']}").json()["status"] == "cancelled"
+    assert alex.get(f"/api/v1/orders/{ready_order['id']}").json()["status"] == "cancelled"
+
+
+def test_order_cannot_be_cancelled_after_delivery_pickup(owner_client, ready_order):
+    delivery = owner_client.post(
+        "/api/v1/deliveries",
+        json={"orderId": ready_order["id"], "driverId": DRIVER},
+    ).json()
+    owner_client.patch(
+        f"/api/v1/deliveries/{delivery['id']}/status",
+        json={"status": "picked_up"},
+    )
+
+    cancelled = owner_client.post(
+        f"/api/v1/orders/{ready_order['id']}/cancel",
+        json={"reason": "Unable to fulfill"},
+    )
+
+    assert cancelled.status_code == 409
+    assert owner_client.get(f"/api/v1/orders/{ready_order['id']}").json()["status"] == "out_for_delivery"
+    assert owner_client.get(f"/api/v1/deliveries/{delivery['id']}").json()["status"] == "picked_up"
+
+
 def test_full_order_lifecycle_through_the_api(owner_client, alex):
     alex.patch("/api/v1/customers/me", json={"address": "1 Main St"})
     alex.post("/api/v1/cart/items", json={"menuItemId": FRAPPUCCINO, "quantity": 1})

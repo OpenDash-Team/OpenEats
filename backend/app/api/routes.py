@@ -490,6 +490,7 @@ def create_routes(api: FastAPI | APIRouter):
         response_model=Order,
         summary="Advance an order to the next fulfillment state",
         responses={
+            401: {"model": ErrorResponse, "description": "Not signed in"},
             403: {"model": ErrorResponse, "description": "Owner or admin access required"},
             404: {"model": ErrorResponse, "description": "Order not found"},
             409: {"model": ErrorResponse, "description": "Invalid order transition"},
@@ -517,6 +518,7 @@ def create_routes(api: FastAPI | APIRouter):
         response_model=Order,
         summary="Cancel an eligible order",
         responses={
+            401: {"model": ErrorResponse, "description": "Not signed in"},
             403: {"model": ErrorResponse, "description": "Not authorized to cancel this order"},
             404: {"model": ErrorResponse, "description": "Order not found"},
             409: {"model": ErrorResponse, "description": "Order cannot be cancelled"},

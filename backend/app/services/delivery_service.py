@@ -48,7 +48,11 @@ class DeliveryService:
                 raise InvalidDeliveryStateError(f"Only ready for delivery orders can be delivered, this order is {order.status}")
 
             deliveries = self.delivery_repository.get_all_deliveries()
-            if any(d.orderId == order.id and d.status != DeliveryStatus.DELIVERED for d in deliveries):
+            if any(
+                d.orderId == order.id
+                and d.status not in (DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED)
+                for d in deliveries
+            ):
                 raise InvalidDeliveryStateError("This order already has an active delivery")
 
             delivery = Delivery(orderId=order.id, restaurantId=order.restaurantId)

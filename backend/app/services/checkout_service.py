@@ -92,7 +92,7 @@ class CheckoutService:
                     currency=currency,
                     subtotal=subtotal,
                     total=total,
-                    deliveryAddress=customer.address
+                    deliveryAddress=customer.address,
                     createdAt=created_at,
                     statusHistory=[
                         OrderStatusChange(

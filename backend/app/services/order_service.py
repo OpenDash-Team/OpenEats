@@ -3,8 +3,10 @@ from ..core.exceptions import (
     OrderAccessDeniedError,
     OrderNotFoundError,
 )
+from ..repositories.delivery_repository import DeliveryRepository
 from ..repositories.order_repository import OrderRepository
 from ..schemas.customer import Customer, CustomerRole
+from ..schemas.delivery import DeliveryStatus
 from ..schemas.order import Order, OrderStatus
 from .restaurant_service import RestaurantService
 
@@ -20,9 +22,11 @@ class OrderService:
         self,
         repository: OrderRepository,
         restaurant_service: RestaurantService,
+        delivery_repository: DeliveryRepository,
     ) -> None:
         self.repository = repository
         self.restaurant_service = restaurant_service
+        self.delivery_repository = delivery_repository
 
     def get_order_by_id(self, order_id: str, current_customer: Customer) -> Order | None:
         order = self.repository.get_order_by_id(order_id)
@@ -87,22 +91,32 @@ class OrderService:
         current_customer: Customer,
         reason: str | None = None,
     ) -> Order:
-        normalized_reason = reason.strip() if reason is not None else None
-        if normalized_reason == "":
-            normalized_reason = None
-
-        with self.repository.lock():
+        with self.delivery_repository.lock(), self.repository.lock():
             orders = self.repository.get_all_orders()
             order = self._find_order(orders, order_id)
+            all_deliveries = self.delivery_repository.get_all_deliveries()
+            deliveries = [
+                delivery
+                for delivery in all_deliveries
+                if delivery.orderId == order_id
+            ]
             is_manager = current_customer.role in (
                 CustomerRole.OWNER,
                 CustomerRole.ADMIN,
             )
             if is_manager:
                 self._check_can_manage(order, current_customer)
-                if normalized_reason is None:
+                if reason is None:
                     raise InvalidOrderStateError(
                         "A cancellation reason is required for restaurant/admin cancellations"
+                    )
+                if order.status not in (
+                    OrderStatus.PLACED,
+                    OrderStatus.PREPARING,
+                    OrderStatus.READY_FOR_DELIVERY,
+                ):
+                    raise InvalidOrderStateError(
+                        f"An order in {order.status} cannot be cancelled"
                     )
             elif order.customerId != current_customer.id:
                 raise OrderAccessDeniedError("Not authorized to cancel this order")
@@ -116,11 +130,37 @@ class OrderService:
                     f"An order in {order.status} cannot be cancelled"
                 )
 
+            active_deliveries = [
+                delivery
+                for delivery in deliveries
+                if delivery.status
+                in (
+                    DeliveryStatus.PENDING,
+                    DeliveryStatus.ASSIGNED,
+                    DeliveryStatus.PICKED_UP,
+                )
+            ]
+            if any(
+                delivery.status == DeliveryStatus.PICKED_UP
+                for delivery in active_deliveries
+            ):
+                raise InvalidOrderStateError(
+                    "An order with a picked-up delivery cannot be cancelled"
+                )
+            if any(
+                delivery.status == DeliveryStatus.PENDING
+                or delivery.status == DeliveryStatus.ASSIGNED
+                for delivery in active_deliveries
+            ):
+                for delivery in active_deliveries:
+                    delivery.status = DeliveryStatus.CANCELLED
+                self.delivery_repository.save_deliveries(all_deliveries)
+
             order.record_status_change(
                 OrderStatus.CANCELLED,
                 actor_id=current_customer.id,
                 actor_role=current_customer.role,
-                reason=normalized_reason,
+                reason=reason,
             )
             self.repository.save_orders(orders)
         return order

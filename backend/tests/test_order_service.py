@@ -4,8 +4,10 @@ import pytest
 
 from backend.app.core.exceptions import InvalidOrderStateError, OrderAccessDeniedError
 from backend.app.repositories.order_repository import OrderRepository
+from backend.app.repositories.delivery_repository import DeliveryRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
 from backend.app.schemas.customer import Customer, CustomerRole
+from backend.app.schemas.delivery import Delivery, DeliveryStatus
 from backend.app.schemas.order import Order, OrderItem, OrderStatus
 from backend.app.schemas.restaurant import Restaurant
 from backend.app.services.order_service import OrderService
@@ -49,6 +51,8 @@ def make_order(status: OrderStatus = OrderStatus.PLACED) -> Order:
 def order_setup(tmp_path):
     order_repository = OrderRepository(tmp_path / "orders.json")
     order_repository.save_orders([make_order()])
+    delivery_repository = DeliveryRepository(tmp_path / "deliveries.json")
+    delivery_repository.save_deliveries([])
     restaurant_repository = RestaurantRepository(tmp_path / "restaurants.json")
     restaurant_repository.save_restaurants(
         [
@@ -63,13 +67,13 @@ def order_setup(tmp_path):
         ]
     )
     service = OrderService(
-        order_repository, RestaurantService(restaurant_repository)
+        order_repository, RestaurantService(restaurant_repository), delivery_repository
     )
-    return service, order_repository
+    return service, order_repository, delivery_repository
 
 
 def test_owner_advances_order_only_through_allowed_states(order_setup):
-    service, repository = order_setup
+    service, repository, _ = order_setup
     owner = make_customer("owner123", CustomerRole.OWNER)
 
     preparing = service.update_status("order123", OrderStatus.PREPARING, owner)
@@ -86,7 +90,7 @@ def test_owner_advances_order_only_through_allowed_states(order_setup):
 
 
 def test_invalid_transition_and_non_owner_progress_are_rejected(order_setup):
-    service, repository = order_setup
+    service, repository, _ = order_setup
 
     with pytest.raises(InvalidOrderStateError):
         service.update_status(
@@ -105,7 +109,7 @@ def test_invalid_transition_and_non_owner_progress_are_rejected(order_setup):
 
 
 def test_customer_can_cancel_pending_order_and_history_is_retained(order_setup):
-    service, repository = order_setup
+    service, repository, _ = order_setup
     customer = make_customer("customer123", CustomerRole.CUSTOMER)
 
     cancelled = service.cancel_order("order123", customer)
@@ -118,7 +122,7 @@ def test_customer_can_cancel_pending_order_and_history_is_retained(order_setup):
 
 
 def test_owner_requires_reason_and_can_cancel_nonterminal_order(order_setup):
-    service, repository = order_setup
+    service, repository, _ = order_setup
     owner = make_customer("owner123", CustomerRole.OWNER)
     service.update_status("order123", OrderStatus.PREPARING, owner)
 
@@ -133,8 +137,54 @@ def test_owner_requires_reason_and_can_cancel_nonterminal_order(order_setup):
     )
 
 
+@pytest.mark.parametrize("delivery_status", [DeliveryStatus.PENDING, DeliveryStatus.ASSIGNED])
+def test_owner_cancelling_order_cancels_pending_or_assigned_delivery(
+    order_setup, delivery_status
+):
+    service, order_repository, delivery_repository = order_setup
+    owner = make_customer("owner123", CustomerRole.OWNER)
+    order_repository.save_orders([make_order(OrderStatus.READY_FOR_DELIVERY)])
+    delivery_repository.save_deliveries(
+        [
+            Delivery(
+                id="delivery123",
+                orderId="order123",
+                restaurantId="restaurant123",
+                status=delivery_status,
+            )
+        ]
+    )
+
+    cancelled = service.cancel_order("order123", owner, "Unable to fulfill")
+
+    assert cancelled.status == OrderStatus.CANCELLED
+    assert delivery_repository.get_delivery_by_id("delivery123").status == DeliveryStatus.CANCELLED
+
+
+def test_owner_cannot_cancel_order_after_delivery_pickup(order_setup):
+    service, order_repository, delivery_repository = order_setup
+    owner = make_customer("owner123", CustomerRole.OWNER)
+    order_repository.save_orders([make_order(OrderStatus.OUT_FOR_DELIVERY)])
+    delivery_repository.save_deliveries(
+        [
+            Delivery(
+                id="delivery123",
+                orderId="order123",
+                restaurantId="restaurant123",
+                status=DeliveryStatus.PICKED_UP,
+            )
+        ]
+    )
+
+    with pytest.raises(InvalidOrderStateError, match="cannot be cancelled"):
+        service.cancel_order("order123", owner, "Unable to fulfill")
+
+    assert order_repository.get_order_by_id("order123").status == OrderStatus.OUT_FOR_DELIVERY
+    assert delivery_repository.get_delivery_by_id("delivery123").status == DeliveryStatus.PICKED_UP
+
+
 def test_customer_cannot_cancel_after_order_is_preparing(order_setup):
-    service, _ = order_setup
+    service, _, _ = order_setup
     owner = make_customer("owner123", CustomerRole.OWNER)
     service.update_status("order123", OrderStatus.PREPARING, owner)
 
