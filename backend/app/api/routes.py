@@ -24,9 +24,11 @@ from ..schemas.order import Order
 from ..core.exceptions import CheckoutValidationError, CheckoutPermissionError
 from ..services.order_service import OrderService
 from .delivery_routes import create_delivery_routes
+from .report_routes import report_router
 
 
 def create_routes(api: FastAPI | APIRouter):
+    api.include_router(report_router)
     @api.get("/health")
     async def health():
         return {"status": "ok"}

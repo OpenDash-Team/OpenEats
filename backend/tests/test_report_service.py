@@ -1,0 +1,79 @@
+from decimal import Decimal
+import pytest
+from backend.app.repositories.order_repository import OrderRepository
+from backend.app.schemas.order import Order, OrderItem
+from backend.app.services.report_service import ReportService
+
+def make_order(
+    restaurant_id,
+    restaurant_name,
+    item_id,
+    item_name,
+    quantity,
+    unit_price,
+    status="delivered",
+    currency="USD",
+):
+    price = Decimal(unit_price)
+    total = price * quantity
+
+    return Order(
+        customerId="customer001",
+        restaurantId=restaurant_id,
+        restaurantName=restaurant_name,
+        cartId=f"cart-{item_id}-{quantity}",
+        items=[
+            OrderItem(
+                menuItemId=item_id,
+                name=item_name,
+                quantity=quantity,
+                unitPrice=price,
+                lineTotal=total,
+            )
+        ],
+        currency=currency,
+        subtotal=total,
+        total=total,
+        deliveryAddress="123 Main Street",
+        status=status,
+    )
+
+@pytest.fixture
+def report_setup(tmp_path):
+    repository = OrderRepository(
+        tmp_path / "orders.json"
+    )
+
+    orders = [
+        make_order(
+            "r1", "Starbucks",
+            "i1", "Latte",
+            2, "5.00",
+        ),
+        make_order(
+            "r1", "Starbucks",
+            "i1", "Latte",
+            3, "5.00",
+        ),
+        make_order(
+            "r2", "Subway",
+            "i2", "Sandwich",
+            2, "9.00",
+        ),
+        make_order(
+            "r1", "Starbucks",
+            "i3", "Frappuccino",
+            4, "6.00",
+            status="cancelled",
+        ),
+        make_order(
+            "r2", "Subway",
+            "i2", "Sandwich",
+            1, "9.00",
+            status="preparing",
+        ),
+    ]
+
+    repository.save_orders(orders)
+    service = ReportService(repository)
+    return service, repository
