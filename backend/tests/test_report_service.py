@@ -82,7 +82,9 @@ def test_revenue_only_includes_delivered_orders(report_setup):
     service, _ = report_setup
     results = service.revenue_by_restaurant()
     revenue = {report.restaurantId: report.revenue for report in results}
+    names = {report.restaurantId: report.restaurantName for report in results}
 
+    assert names == {"r1": "Starbucks", "r2": "Subway"}
     assert revenue == {"r1": Decimal("25.00"), "r2": Decimal("18.00")}
 
 def test_top_items_by_quantity(report_setup):
@@ -167,3 +169,29 @@ def test_reports_do_not_modify_orders(report_setup):
     service.orders_by_status()
     after = repository.file_path.read_bytes()
     assert before == after
+
+def test_revenue_groups_renamed_restaurant_by_id(tmp_path):
+    repository = OrderRepository(
+        tmp_path / "orders.json"
+    )
+
+    repository.save_orders([
+        make_order(
+            "r1", "Original Cafe",
+            "i1", "Latte",
+            2, "5.00",
+        ),
+        make_order(
+            "r1", "Renamed Cafe",
+            "i1", "Latte",
+            3, "5.00",
+        ),
+    ])
+
+    service = ReportService(repository)
+    results = service.revenue_by_restaurant()
+
+    assert len(results) == 1
+    assert results[0].restaurantId == "r1"
+    assert results[0].revenue == Decimal("25.00")
+    assert results[0].restaurantName == "Renamed Cafe"
