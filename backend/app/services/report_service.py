@@ -33,3 +33,27 @@ class ReportService:
         ]
 
         return sorted(results, key=lambda report: (report.restaurantId, report.currency))
+
+    def most_ordered_items(self) -> list[TopMenuItem]:
+        orders = self.order_repository.get_all_orders()
+        quantities = Counter()
+        names = {}
+
+        for order in sorted(orders, key=lambda order: (order.createdAt, order.id)):
+            if order.status != "delivered": continue
+
+            for item in order.items:
+                key = (order.restaurantId, item.menuItemId)
+                quantities[key] += item.quantity
+                names[key] = item.name
+
+        results = [
+            TopMenuItem(
+                restaurantId=restaurant_id,
+                menuItemId=menu_item_id,
+                name=names[(restaurant_id, menu_item_id)],
+                quantity=quantity,
+            ) for (restaurant_id, menu_item_id), quantity in quantities.items()
+        ]
+
+        return sorted(results,key=lambda report: (-report.quantity,report.restaurantId, report.menuItemId))
