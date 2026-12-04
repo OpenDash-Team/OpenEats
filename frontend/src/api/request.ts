@@ -40,7 +40,6 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (!response.ok) {
         if (response.status === 401 && token && headers.get("Authorization") === `Bearer ${token}` && localStorage.getItem("token") === token) {
             localStorage.removeItem("token");
-            localStorage.removeItem("userMode");
             window.dispatchEvent(new Event("session-expired"));
         }
         const body = await response.json().catch(() => null);

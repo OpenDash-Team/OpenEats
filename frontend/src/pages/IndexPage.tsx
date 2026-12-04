@@ -1,14 +1,15 @@
-import { Navigate } from "react-router-dom"
+import { Navigate, useOutletContext } from "react-router-dom"
+import { CustomerRole } from '../schemas/customerRole'
 import CreateRestaurantPage from "./CreateRestaurantPage"
 import DiscoverPage from "./DiscoverPage"
 import RestaurantManagementPage from "./RestaurantManagementPage"
 import RestaurantSelectPage from "./RestaurantSelectPage"
 
 const IndexPage = () => {
-    const userMode = localStorage.getItem("userMode") ?? ""
+    const user = useOutletContext<Customer>()
     const restaurantId = localStorage.getItem("restaurantId") ?? ""
 
-    if (userMode === "restaurant") {
+    if (user.role === CustomerRole.OWNER || user.role === CustomerRole.ADMIN) {
         if (!restaurantId) {
             return <RestaurantSelectPage />
         }
@@ -20,7 +21,7 @@ const IndexPage = () => {
         }
     } 
 
-    else if (userMode === "customer") {
+    else if (user.role === CustomerRole.CUSTOMER) {
         return <DiscoverPage />
     }
 
