@@ -26,7 +26,7 @@ def test_create_order_model():
     )
 
     assert order.id
-    assert order.status == "created"
+    assert order.status == "placed"
     assert order.items[0].name == "Latte"
     assert order.items[0].quantity == 2
     assert order.total == Decimal("11.00")

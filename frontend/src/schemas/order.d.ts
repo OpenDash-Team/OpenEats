@@ -9,5 +9,5 @@ interface Order {
     total: string;
     deliveryAddress: string;
     createdAt: string;
-    status: "created";
+    status: "placed" | "preparing" | "ready" | "out_for_delivery" | "delivered" | "cancelled";
 }

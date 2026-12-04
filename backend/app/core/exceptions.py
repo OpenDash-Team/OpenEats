@@ -42,3 +42,15 @@ class CheckoutValidationError(CheckoutError):
 
 class CheckoutPermissionError(CheckoutError):
     """The authenticated account is not allowed to check out."""
+
+class OrderNotFoundError(Exception):
+    """No order has the given ID."""
+
+class DeliveryNotFoundError(Exception):
+    """No delivery has the given ID."""
+
+class DriverNotFoundError(Exception):
+    """No driver has the given ID."""
+
+class InvalidDeliveryStateError(Exception):
+    """The delivery or its order isn't in a state that allows this change."""

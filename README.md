@@ -75,6 +75,8 @@ mv backend/sample-data backend/data
 Rename-Item backend/sample-data backend/data
 ```
 
+If you already have a `backend/data` folder from before Milestone 3, copy the sample files into it again. Orders saved earlier use an old status value, and `drivers.json` / `deliveries.json` are new.
+
 ### Demo Accounts
 
 The sample data has one account for each role, all with the password `password123`:
@@ -222,6 +224,12 @@ Customer login returns a bearer token. Include it in the `Authorization` header 
 | GET | `/api/v1/orders/{order_id}` | `Returns the order with the specified ID. Requires authentication. returns 200, 401 if not signed in, 403 if not permitted to view the order, or 404 if not found.` |
 | GET | `/api/v1/orders/me` | `Returns all orders belonging to the signed-in customer. Returns 200, or 401 if not signed in.` |
 | POST | `/api/v1/checkout` | `Checks out the signed-in customer's cart: checks availability and prices again, saves the order, then closes the cart. Returns 201 with the order, 401 if not signed in or the account is deactivated, 403 if the account is not a customer, or 409 if checkout validation fails (for example, an empty cart, unavailable item, or missing delivery address).` |
+| GET | `/api/v1/drivers` | `Lists the drivers that can be assigned. Owner or admin only. Returns 200, 401, 403.` |
+| POST | `/api/v1/deliveries` | `Creates a delivery for a ready order, optionally with a driver. Restaurant owner or admin. Returns 201, 401, 403, 404 for an unknown order or driver, 409 if the order isn't ready or already has an active delivery.` |
+| GET | `/api/v1/deliveries/{delivery_id}` | `Returns a delivery. The order's customer, the restaurant owner or an admin. Returns 200, 401, 403, 404.` |
+| GET | `/api/v1/orders/{order_id}/delivery` | `Returns the delivery of an order, so a customer can follow it. Returns 200, 401, 403, 404 if there's no delivery yet.` |
+| PATCH | `/api/v1/deliveries/{delivery_id}/driver` | `Assigns a driver. Returns 200, 401, 403, 404, 409 after pickup.` |
+| PATCH | `/api/v1/deliveries/{delivery_id}/status` | `Moves the delivery forward: picked_up (needs a driver, order becomes out_for_delivery) then delivered (order becomes delivered). Returns 200, 401, 403, 404, 409 for a skipped step or missing driver.` |
 
 
 ## API Documentation
@@ -239,6 +247,12 @@ Run the test suite from the appropriate project directory:
 ```bash
 python -m pytest backend/tests -q -s --tb=short
 ```
+
+## Known Limitations
+
+- Data is stored in JSON files. Each file has a lock, so requests can't overwrite each other's saves, but the locks only work inside one server process. Running several backend processes on the same files would need a real database.
+- A delivery step saves the order first and then the delivery. If the second save fails, the request returns an error and the order is already updated; retrying the same step finishes the delivery instead of leaving them out of step.
+- Drivers don't have accounts. The restaurant owner or an admin assigns them and updates the delivery.
 
 ## Repository Structure
 
