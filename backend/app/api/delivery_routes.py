@@ -36,11 +36,11 @@ def create_delivery_routes(api: FastAPI | APIRouter):
         "/drivers/{driver_id}",
         response_model=Driver,
         summary="Get a driver by ID",
-        responses={**NOT_SIGNED_IN, 404: {"model": ErrorResponse, "description": "Driver not found"}},
+        responses={**NOT_SIGNED_IN, 403: {"model": ErrorResponse, "description": "Owner or admin role required"}, 404: {"model": ErrorResponse, "description": "Driver not found"}},
     )
     def get_driver(
         driver_id: str,
-        _: Customer = Depends(get_current_customer),
+        _: Customer = Depends(require_owner_or_admin),
         driver_service: DriverService = Depends(get_driver_service),
     ):
         driver = driver_service.get_driver_by_id(driver_id)
