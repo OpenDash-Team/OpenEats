@@ -23,6 +23,7 @@ frontend/*.local
 
 # Git
 .git/
+*.tar
 
 # Editor directories and files
 .vscode/*

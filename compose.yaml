@@ -1,13 +1,21 @@
 services:
-  app:
-    build: .
-    container_name: openeats
-    environment:
-      JWT_SECRET_KEY: "openeats-local-testing-secret-key-12345"
-      ADD_DEMO_DATA: "true"
+  frontend:
+    image: openeats-frontend:m3
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     ports:
-      - "8000:8000"
+      - "8000:80"
+    depends_on:
+      - backend
+
+  backend:
+    image: openeats-backend:m3
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-openeats-local-testing-secret-key-12345}
+      ADD_DEMO_DATA: ${ADD_DEMO_DATA:-true}
     volumes:
       - ./data:/app/data
-    # Uncomment this if running it in production
-    #restart: unless-stopped

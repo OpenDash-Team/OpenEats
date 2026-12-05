@@ -133,20 +133,22 @@ Open the URL printed by Vite (normally `http://localhost:5173/`).
 
 ## Production
 
+For the M3 prebuilt-image submission, see [Milestone 3 deployment](docs/milestone3/README.md).
+
 ### Prerequisites
 
 Install Docker with Docker Compose.
 
 ### Sample Data (Optional)
 
-`ADD_DEMO_DATA` defaults to `false`. Set it to `true` in your Compose environment to add the sample customers, restaurants, and drivers when the container starts. For example:
+Docker Compose enables `ADD_DEMO_DATA` by default to provide demonstration accounts, restaurants, and drivers. Set it to `false` to start without adding demo data:
 
 ```bash
-ADD_DEMO_DATA=true docker compose up --build -d
+ADD_DEMO_DATA=false docker compose up --build -d
 ```
 
-On PowerShell, use `$env:ADD_DEMO_DATA = "true"` before `docker compose up --build -d`.
-Existing records are preserved, and sample records are added only when their IDs are missing. Turning the flag off does not remove previously added data. The bind-mounted `data` directory must be writable by container user `1000:1000`.
+On PowerShell, use `$env:ADD_DEMO_DATA = "false"` before `docker compose up --build -d`.
+Existing records are preserved, and sample records are added only when their IDs are missing. Turning the flag off does not remove previously added data from the `data` directory. The directory must be writable by container user `1000:1000`.
 
 | Role | Email | Password |
 |---|---|---|
@@ -156,13 +158,7 @@ Existing records are preserved, and sample records are added only when their IDs
 
 ### Start the Application
 
-Create the Docker environment file and generate a different secret from the local `.env` key:
-
-```powershell
-Copy-Item .env.docker.example .env.docker
-```
-
-Set `JWT_SECRET_KEY` in `.env.docker` to its own generated value. Compose passes this file into the container; it is ignored by Git and must be provided on the production host.
+Compose uses a demo signing key by default. For a non-demo deployment, set `JWT_SECRET_KEY` in the environment to a unique secret of at least 32 bytes.
 
 From the repository root, run:
 
@@ -170,10 +166,19 @@ From the repository root, run:
 docker compose up --build -d
 ```
 
-If there have been no changes since you last built the image, you may run:
+To run the prebuilt M3 images without rebuilding, load the archives and start Compose:
 
 ```bash
-docker compose up -d
+docker load -i frontend-m3.tar
+docker load -i backend-m3.tar
+docker compose up --no-build -d
+```
+
+To export locally built images for submission:
+
+```bash
+docker save -o frontend-m3.tar openeats-frontend:m3
+docker save -o backend-m3.tar openeats-backend:m3
 ```
 
 ### Open the Application

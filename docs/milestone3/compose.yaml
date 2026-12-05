@@ -1,0 +1,15 @@
+services:
+  frontend:
+    image: openeats-frontend:m3
+    ports:
+      - "8000:80"
+    depends_on:
+      - backend
+
+  backend:
+    image: openeats-backend:m3
+    environment:
+      JWT_SECRET_KEY: "openeats-local-testing-secret-key-12345"
+      ADD_DEMO_DATA: "true"
+    volumes:
+      - ./demo-data:/app/data
