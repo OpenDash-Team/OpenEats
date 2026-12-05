@@ -100,8 +100,8 @@ const OrderCard = (props: OrderCardProps) => {
                 </div>
                 {delivery && (
                     <div className="d-flex flex-column align-items-start gap-2 mt-3">
-                        <Badge bg="warning" text="dark">Delivery: {delivery.status.replaceAll('_', ' ')}</Badge>
-                        <Badge bg="success">{delivery.driverId ? `Driver #${delivery.driverId}: ${driver?.id === delivery.driverId ? driver.name : 'Name unavailable'}` : 'Driver: Not assigned'}</Badge>
+                        <Badge bg="warning" text="dark">Delivery: {delivery.status.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase())}</Badge>
+                        <Badge bg="success">{delivery.driverId ? `Driver: ${driver?.id === delivery.driverId ? driver.name : 'Name unavailable'}` : 'Driver: Not assigned'}</Badge>
                     </div>
                 )}
                 {deliveryError && <p role="alert" className="text-danger fs-7 mt-3 mb-0">{deliveryError}</p>}

@@ -30,6 +30,7 @@ const MyNavBar = (props: MyNavBarProps) => {
                 <Nav.Link href="/orders" className="fs-7">My Orders</Nav.Link>
               </>
             )}
+            {user.role === CustomerRole.ADMIN && <Nav.Link href="/reports" className="fs-7">Reports</Nav.Link>}
             <Nav.Link href="/account" className="fs-7">Account</Nav.Link>
           </Nav>
           <div className="d-flex flex-row gap-4 text-body align-items-center fs-7">

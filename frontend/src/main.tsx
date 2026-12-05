@@ -14,6 +14,7 @@ import OrdersPage from './pages/OrdersPage.tsx';
 import CartPage from './pages/CartPage.tsx';
 import AccountPage from './pages/AccountPage.tsx';
 import RequireLogin from './components/shared/RequireLogin.tsx';
+import ReportsPage from './pages/ReportsPage.tsx';
 
 const root = document.getElementById('root')!
 
@@ -28,6 +29,7 @@ createRoot(root).render(
           <Route path="/account" element={<AccountPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/orders" element={<OrdersPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
           <Route path="/restaurants/new" element={<CreateRestaurantPage />} />
           <Route path="/restaurants/:restaurantId" element={<RestaurantRoute />} />
         </Route>

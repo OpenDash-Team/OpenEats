@@ -3,6 +3,7 @@ import UserPageLayout from "../components/shared/UserPageLayout";
 import { useEffect, useState } from "react";
 import GeneralManagement from "../components/restaurant_management_page/GeneralManagement";
 import MenuManagement from "../components/restaurant_management_page/MenuManagement";
+import OrderManagement from "../components/restaurant_management_page/OrderManagement";
 import { fetchRestaurantDetails } from "../api/fetchRestaurantDetails";
 import { updateRestaurantStatus } from "../api/updateRestaurantStatus";
 
@@ -58,6 +59,10 @@ const RestaurantManagementPage = ({ restaurantId }: RestaurantManagementPageProp
                     <fieldset disabled={restaurant.isActive === false || statusBusy}>
                         <MenuManagement restaurant={restaurant} onChanged={setRestaurant} />
                     </fieldset>
+                </Tab>
+
+                <Tab eventKey="orders" title="Orders" mountOnEnter>
+                    <OrderManagement restaurantId={restaurant.id} disabled={restaurant.isActive === false || statusBusy} />
                 </Tab>
 
             </Tabs>}
