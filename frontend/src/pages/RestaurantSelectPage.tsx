@@ -1,48 +1,46 @@
-import { Button, Container } from "react-bootstrap"
+import { Container } from "react-bootstrap"
 import RestaurantCard from "../components/discover_page/RestaurantCard"
 import NewRestaurantCard from "../components/restaurant_select_page/NewRestaurantCard";
 import { useEffect, useState } from "react";
-import { fetchRestaurants } from "../api/fetchRestaurants";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { CustomerRole } from "../schemas/customerRole";
+import { fetchManagedRestaurants } from "../api/fetchManagedRestaurants";
 
-import { signOut } from '../services/signOut'
+import UserPageLayout from '../components/shared/UserPageLayout'
 
 const RestaurantSelectPage = () => {
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [error, setError] = useState("");
+    const navigate = useNavigate();
+    const user = useOutletContext<Customer>();
 
     useEffect(() => {
-        fetchRestaurants().then(setRestaurants).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not load restaurants"));
+        fetchManagedRestaurants().then(setRestaurants).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not load restaurants"));
     }, []);
 
     const newRestaurant = () => {
-        localStorage.setItem("restaurantId", "new");
-        window.location.replace("/")
+        navigate("/restaurants/new")
     }
 
     const selectRestaurant = (restaurantId: string) => {
-        localStorage.setItem("restaurantId", restaurantId);
-        window.location.replace("/")
+        navigate(`/restaurants/${encodeURIComponent(restaurantId)}`)
     }
 
     return (
-        <div data-bs-theme="dark" className="min-vh-100 bg-dark text-white py-4 d-flex flex-column" style={{paddingInline: "8rem"}}>
+        <UserPageLayout>
             <Container className="d-flex flex-column align-items-center gap-4 mt-4">
-                <Button variant="outline-danger" className="fs-7 align-self-start mb-2" onClick = {signOut}>
-                    Sign Out
-                </Button>
-
                 <Container>
                     <h2>Select Your Restaurant</h2>
                     <p className="text-secondary-emphasis">{restaurants.length} restaurants available</p>
                 </Container>
 
                 <Container className="d-flex flex-wrap gap-4 card-grid">
-                    <NewRestaurantCard onClick={() => { newRestaurant() }} />
+                    {user.role === CustomerRole.OWNER && <NewRestaurantCard onClick={() => { newRestaurant() }} />}
                     {restaurants.map((restaurant) => <RestaurantCard key={restaurant.id} title={restaurant.name} description={restaurant.description} onClick={() => selectRestaurant(restaurant.id)} />)}
                 </Container>
                 {error && <p role="alert" className="text-danger">{error}</p>}
             </Container>
-        </div>
+        </UserPageLayout>
     )
 }
 

@@ -28,7 +28,6 @@ const LoginPage = () => {
 
         try {
             await login({ email, password });
-            localStorage.removeItem("restaurantId");
             window.location.replace("/");
         } catch (cause) {
             setError((cause instanceof Error && cause.message) ? cause.message : "Could not sign in.")

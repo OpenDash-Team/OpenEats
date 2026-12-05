@@ -5,9 +5,11 @@ import { updateRestaurant } from "../../api/updateRestaurant";
 interface GeneralManagementProps {
     restaurant: Restaurant;
     onSaved: (restaurant: Restaurant) => void;
+    statusBusy: boolean;
+    onToggleStatus: () => Promise<void>;
 }
 
-const GeneralManagement = ({ restaurant, onSaved }: GeneralManagementProps) => {
+const GeneralManagement = ({ restaurant, onSaved, statusBusy, onToggleStatus }: GeneralManagementProps) => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const [saved, setSaved] = useState(false);
@@ -38,6 +40,7 @@ const GeneralManagement = ({ restaurant, onSaved }: GeneralManagementProps) => {
     return (
         <Container className="d-flex flex-column gap-4" style={{ maxWidth: "600px" }}>
             <Form key={restaurant.id} onSubmit={submit}>
+                <fieldset disabled={restaurant.isActive === false || statusBusy}>
                 {([
                     ["name", "Name", restaurant.name],
                     ["description", "Description", restaurant.description],
@@ -52,7 +55,13 @@ const GeneralManagement = ({ restaurant, onSaved }: GeneralManagementProps) => {
                 ))}
                 {error && <p role="alert" className="text-danger">{error}</p>}
                 {saved && <p role="status" className="text-success">Saved</p>}
-                <Button type="submit" variant="success" size="sm" disabled={saving}>{saving ? "Saving..." : "Save details"}</Button>
+                </fieldset>
+                <div className="d-flex gap-2">
+                    <Button type="submit" variant="success" size="sm" disabled={saving || statusBusy || restaurant.isActive === false}>{saving ? "Saving..." : "Save details"}</Button>
+                    <Button type="button" variant={restaurant.isActive === false ? "outline-success" : "outline-danger"} size="sm" disabled={statusBusy || saving} onClick={() => void onToggleStatus()}>
+                        {statusBusy ? "Updating..." : restaurant.isActive === false ? "Activate" : "Deactivate"}
+                    </Button>
+                </div>
             </Form>
         </Container>
     );

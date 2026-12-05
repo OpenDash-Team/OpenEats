@@ -166,3 +166,20 @@ Entry 17
 - Influence: Used and adapted suggested reporting algorithms, API structures, test cases and debugging guidance.
 - Validation: Service tests, API tests, regression testing and teammate review.
 - PR: #108
+
+Entry 18
+- Student(s): Rameez
+- Artifact: backend/tests/test_add_demo_data.py, test_managed_restaurants_endpoint.py, test_delivery_endpoints.py, test_order_service.py, test_order_routes.py
+- Label: AI-ASSISTED
+- AI tool: Codex
+- Purpose: Write tests for demo data, managed restaurants, driver access, and restaurant orders.
+- Validation: Ran the relevant tests.
+- PR: #122, #126, #129, #131; restaurant-order tests are not yet in a PR.
+
+Entry 19
+- Student(s): Rameez
+- Artifact: frontend/src/pages/ReportsPage.tsx
+- Label: AI-ASSISTED
+- AI tool: Codex
+- Purpose: Build the admin reports page.
+- Validation: Manual testing.

@@ -2,6 +2,7 @@ from ..core.exceptions import (
     InvalidOrderStateError,
     OrderAccessDeniedError,
     OrderNotFoundError,
+    RestaurantNotFoundError,
 )
 from ..repositories.delivery_repository import DeliveryRepository
 from ..repositories.order_repository import OrderRepository
@@ -59,6 +60,16 @@ class OrderService:
             )
         }
         return [order for order in orders if order.restaurantId in owned_restaurant_ids]
+
+    def get_orders_by_restaurant(self, restaurant_id: str, current_customer: Customer) -> list[Order]:
+        restaurant = self.restaurant_service.get_restaurant_by_id(restaurant_id)
+        if restaurant is None:
+            raise RestaurantNotFoundError(f"Restaurant with id '{restaurant_id}' is not found")
+        if current_customer.role != CustomerRole.ADMIN and (
+            current_customer.role != CustomerRole.OWNER or restaurant.ownerId != current_customer.id
+        ):
+            raise OrderAccessDeniedError("Only the restaurant's owner or an admin can view its orders")
+        return self.repository.get_orders_by_restaurant(restaurant_id)
 
     def update_status(
         self,

@@ -78,7 +78,6 @@ const AccountPage = () => {
         try {
             await deleteCustomer();
             localStorage.removeItem('token');
-            localStorage.removeItem('restaurantId');
             window.location.replace('/login');
         } catch (cause) {
             setError(cause instanceof Error && cause.message ? cause.message : 'Could not delete account.');
