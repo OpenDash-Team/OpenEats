@@ -2,12 +2,16 @@ import { Button, Container, Form } from "react-bootstrap";
 import { IoAddCircleSharp } from "react-icons/io5";
 import { useState, type FormEvent } from "react";
 import { createRestaurant } from "../api/createRestaurant";
+import { Navigate, useNavigate, useOutletContext } from "react-router-dom";
+import { CustomerRole } from "../schemas/customerRole";
 
 import { signOut } from '../services/signOut'
 
 const CreateRestaurantPage = () => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
+    const navigate = useNavigate();
+    const user = useOutletContext<Customer>();
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -22,13 +26,14 @@ const CreateRestaurantPage = () => {
                 telephone: String(form.get("telephone") ?? ""),
                 openingHours: String(form.get("openingHours") ?? ""),
             });
-            localStorage.setItem("restaurantId", restaurant.id);
-            window.location.replace("/");
+            navigate(`/restaurants/${encodeURIComponent(restaurant.id)}`, { replace: true });
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : "Could not create restaurant");
             setSaving(false);
         }
     };
+
+    if (user.role !== CustomerRole.OWNER) return <Navigate to="/" replace />;
 
     return (
         <div data-bs-theme="dark" className="min-vh-100 bg-dark text-white py-4 d-flex flex-column" style={{paddingInline: "8rem"}}>

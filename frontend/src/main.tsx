@@ -6,7 +6,8 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './index.css'
 
 import IndexPage from './pages/IndexPage.tsx';
-import RestaurantPage from './pages/RestaurantPage.tsx';
+import RestaurantRoute from './pages/RestaurantRoute.tsx';
+import CreateRestaurantPage from './pages/CreateRestaurantPage.tsx';
 import RegisterPage from './pages/RegisterPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import OrdersPage from './pages/OrdersPage.tsx';
@@ -27,7 +28,8 @@ createRoot(root).render(
           <Route path="/account" element={<AccountPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/orders" element={<OrdersPage />} />
-          <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
+          <Route path="/restaurants/new" element={<CreateRestaurantPage />} />
+          <Route path="/restaurants/:restaurantId" element={<RestaurantRoute />} />
         </Route>
       </Routes>
     </BrowserRouter>

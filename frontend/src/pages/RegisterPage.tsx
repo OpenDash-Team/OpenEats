@@ -44,7 +44,6 @@ const RegisterPage = () => {
 
         try {
             await login({ email: getValue('email'), password: getValue('password') });
-            localStorage.removeItem('restaurantId');
             window.location.replace('/');
         } catch {
             void navigate('/login', { replace: true });
