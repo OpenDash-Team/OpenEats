@@ -235,6 +235,9 @@ Orders progress through `placed` → `preparing` → `ready_for_delivery` → `o
 | GET | `/api/v1/orders/{order_id}/delivery` | `Returns the delivery of an order, so a customer can follow it. Returns 200, 401, 403, 404 if there's no delivery yet.` |
 | PATCH | `/api/v1/deliveries/{delivery_id}/driver` | `Assigns a driver. Returns 200, 401, 403, 404, 409 after pickup.` |
 | PATCH | `/api/v1/deliveries/{delivery_id}/status` | `Moves the delivery forward: picked_up (needs a driver, order becomes out_for_delivery) then delivered (order becomes delivered). A pending or assigned delivery is marked cancelled when its order is cancelled. Returns 200, 401, 403, 404, 409 for a skipped step or missing driver.` |
+| GET | `/api/v1/reports/revenue` | `Returns delivered-order revenue grouped by restaurant and currency.` |
+| GET | `/api/v1/reports/top-items` | `Returns menu items ranked by total delivered quantity.` |
+| GET | `/api/v1/reports/order-counts` | `Returns the number of orders in each supported lifecycle status.` |
 
 
 ## API Documentation
