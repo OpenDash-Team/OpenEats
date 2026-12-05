@@ -136,3 +136,33 @@ Entry 14
 - Influence: Codex implemented the API function, called the function on the orders page and returned the data.
 - Validation: Manual checking and teammate review
 - PR: #89
+
+Entry 15
+- Student(s): Casey
+- Artifact: backend/app/schemas/menu_item_request.py; backend/app/services/restaurant_service.py; backend/tests/test_menu_item_routes.py
+- Label: AI-ASSISTED
+- AI tool: ChatGPT
+- Purpose: Investigate nested Pydantic model corruption and invalid null-value handling during menu-item updates.
+- Influence: Used the suggested validation and model-reconstruction approach and adapted regression tests.
+- Validation: Automated regression tests and teammate review.
+- PR: #106
+
+Entry 16
+- Student(s): Casey
+- Artifact: backend/app/schemas/order.py; backend/app/services/checkout_service.py; backend/tests/test_checkout_service.py; backend/tests/test_customer_to_order_workflow.py; frontend/src/schemas/order.d.ts
+- Label: AI-ASSISTED
+- AI tool: ChatGPT
+- Purpose: Improve historical order integrity and extend integration testing for restaurant-name, menu-price and customer-address changes.
+- Influence: Adapted the proposed historical snapshot design and integration testing approach.
+- Validation: Automated tests and teammate review.
+- PR: #107
+
+Entry 17
+- Student(s): Casey
+- Artifact: backend/app/services/report_service.py; backend/app/schemas/report.py; backend/app/api/report_routes.py; backend/app/core/dependencies.py; backend/tests/test_report_service.py; backend/tests/test_report_routes.py
+- Label: AI-ASSISTED
+- AI tool: ChatGPT
+- Purpose: Design and implement the reporting subsystem, including aggregation, authorization, dependency injection and automated testing.
+- Influence: Used and adapted suggested reporting algorithms, API structures, test cases and debugging guidance.
+- Validation: Service tests, API tests, regression testing and teammate review.
+- PR: #108
