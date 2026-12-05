@@ -18,7 +18,7 @@ from .restaurant_service import RestaurantService
 
 # Progress step -> (delivery status it must come from, order status before, order status after)
 PROGRESS_STEPS = {
-    DeliveryStatus.PICKED_UP: (DeliveryStatus.ASSIGNED, OrderStatus.READY, OrderStatus.OUT_FOR_DELIVERY),
+    DeliveryStatus.PICKED_UP: (DeliveryStatus.ASSIGNED, OrderStatus.READY_FOR_DELIVERY, OrderStatus.OUT_FOR_DELIVERY),
     DeliveryStatus.DELIVERED: (DeliveryStatus.PICKED_UP, OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED),
 }
 
@@ -44,11 +44,15 @@ class DeliveryService:
             order = self._find_order(self.order_repository.get_all_orders(), request.orderId)
             self._check_can_manage(order, current_customer)
 
-            if order.status != OrderStatus.READY:
-                raise InvalidDeliveryStateError(f"Only ready orders can be delivered, this order is {order.status}")
+            if order.status != OrderStatus.READY_FOR_DELIVERY:
+                raise InvalidDeliveryStateError(f"Only ready for delivery orders can be delivered, this order is {order.status}")
 
             deliveries = self.delivery_repository.get_all_deliveries()
-            if any(d.orderId == order.id and d.status != DeliveryStatus.DELIVERED for d in deliveries):
+            if any(
+                d.orderId == order.id
+                and d.status not in (DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED)
+                for d in deliveries
+            ):
                 raise InvalidDeliveryStateError("This order already has an active delivery")
 
             delivery = Delivery(orderId=order.id, restaurantId=order.restaurantId)
@@ -116,7 +120,11 @@ class DeliveryService:
             # Save the order first. If saving the delivery then fails, retrying the same step
             # finds the order already updated and just finishes the delivery.
             if order.status != order_after:
-                order.status = order_after
+                order.record_status_change(
+                    order_after,
+                    actor_id=current_customer.id,
+                    actor_role=current_customer.role,
+                )
                 self.order_repository.save_orders(orders)
 
             delivery.status = new_status
