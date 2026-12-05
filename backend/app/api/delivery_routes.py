@@ -36,14 +36,17 @@ def create_delivery_routes(api: FastAPI | APIRouter):
         "/drivers/{driver_id}",
         response_model=Driver,
         summary="Get a driver by ID",
-        responses={**NOT_SIGNED_IN, 403: {"model": ErrorResponse, "description": "Owner or admin role required"}, 404: {"model": ErrorResponse, "description": "Driver not found"}},
+        responses={**NOT_SIGNED_IN, 403: {"model": ErrorResponse, "description": "Not authorized to view this driver"}, 404: {"model": ErrorResponse, "description": "Driver not found"}},
     )
     def get_driver(
         driver_id: str,
-        _: Customer = Depends(require_owner_or_admin),
+        current_customer: Customer = Depends(get_current_customer),
         driver_service: DriverService = Depends(get_driver_service),
     ):
-        driver = driver_service.get_driver_by_id(driver_id)
+        try:
+            driver = driver_service.get_driver_by_id(driver_id, current_customer)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
         if driver is None:
             raise HTTPException(status_code=404, detail="Driver not found")
         return driver

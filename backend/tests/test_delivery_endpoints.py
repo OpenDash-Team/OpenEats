@@ -63,6 +63,20 @@ def test_customer_cannot_get_driver_by_id(alex):
     assert response.status_code == 403
 
 
+def test_customer_can_get_driver_assigned_to_their_order(owner_client, alex, ready_order, sign_in_as):
+    created = owner_client.post("/api/v1/deliveries", json={"orderId": ready_order["id"], "driverId": DRIVER})
+    assert created.status_code == 201
+
+    assert alex.get(f"/api/v1/drivers/{DRIVER}").json()["name"] == "Dana Driver"
+    assert alex.get("/api/v1/drivers/demoDriver00000000002").status_code == 403
+
+    customers = CustomerRepository(REAL_DATA / "customers.json")
+    records = customers.get_all_customers()
+    records.append(Customer(id="other-customer", name="Other", email="other@example.com", hashedPassword="hash"))
+    customers.save_customers(records)
+    assert sign_in_as("other-customer").get(f"/api/v1/drivers/{DRIVER}").status_code == 403
+
+
 def test_unknown_driver_returns_404(owner_client):
     response = owner_client.get("/api/v1/drivers/unknown-driver")
 

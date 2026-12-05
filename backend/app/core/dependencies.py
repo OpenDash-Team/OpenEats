@@ -159,8 +159,10 @@ def get_driver_repository() -> DriverRepository:
 
 def get_driver_service(
     driver_repository: DriverRepository = Depends(get_driver_repository),
+    order_repository: OrderRepository = Depends(get_order_repository),
+    delivery_repository: DeliveryRepository = Depends(get_delivery_repository),
 ) -> DriverService:
-    return DriverService(driver_repository)
+    return DriverService(driver_repository, order_repository, delivery_repository)
 
 
 def get_delivery_service(
