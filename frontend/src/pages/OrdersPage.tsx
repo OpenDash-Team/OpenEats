@@ -58,10 +58,11 @@ const OrdersPage = () => {
                     { loading && <p className="text-secondary-emphasis">Loading...</p> }
                     { error && <p role="alert" className="text-danger">{error}</p> }
                     {
-                        orders.map(
+                        [...orders].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(
                             (order) =>
                             <OrderCard
                                 key={order.id}
+                                orderId={order.id}
                                 restaurant={restaurants.find((restaurant) => restaurant.id === order.restaurantId)?.name ?? 'Restaurant unavailable'}
                                 date={new Date(order.createdAt).toLocaleDateString()}
                                 deliveryAddress={order.deliveryAddress}
