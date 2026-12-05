@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import CancelOrderModal from './CancelOrderModal'
 import { ApiError } from '../../api/request'
 import { fetchOrderDelivery } from '../../api/fetchOrderDelivery'
+import { fetchDriver } from '../../api/fetchDriver'
 
 interface OrderCardProps {
     orderId: string;
@@ -32,6 +33,7 @@ const OrderCard = (props: OrderCardProps) => {
     const [error, setError] = useState('');
     const [statusChanged, setStatusChanged] = useState(false);
     const [delivery, setDelivery] = useState<Delivery | null>(null);
+    const [driver, setDriver] = useState<Driver | null>(null);
     const [deliveryError, setDeliveryError] = useState('');
     const badge = statusBadges[props.status];
 
@@ -49,6 +51,19 @@ const OrderCard = (props: OrderCardProps) => {
         });
         return () => { active = false; };
     }, [props.orderId, props.status]);
+
+    useEffect(() => {
+        let active = true;
+        setDriver(null);
+        if (delivery?.driverId) {
+            fetchDriver(delivery.driverId).then((result) => {
+                if (active) setDriver(result);
+            }).catch(() => {
+                if (active) setDriver(null);
+            });
+        }
+        return () => { active = false; };
+    }, [delivery?.driverId]);
 
     const confirmCancellation = async () => {
         if (busy) return;
@@ -86,7 +101,7 @@ const OrderCard = (props: OrderCardProps) => {
                 {delivery && (
                     <div className="d-flex flex-column align-items-start gap-2 mt-3">
                         <Badge bg="warning" text="dark">Delivery: {delivery.status.replaceAll('_', ' ')}</Badge>
-                        <Badge bg="success">{delivery.driverId ? `Driver #${delivery.driverId}: Name unavailable` : 'Driver: Not assigned'}</Badge>
+                        <Badge bg="success">{delivery.driverId ? `Driver #${delivery.driverId}: ${driver?.id === delivery.driverId ? driver.name : 'Name unavailable'}` : 'Driver: Not assigned'}</Badge>
                     </div>
                 )}
                 {deliveryError && <p role="alert" className="text-danger fs-7 mt-3 mb-0">{deliveryError}</p>}
