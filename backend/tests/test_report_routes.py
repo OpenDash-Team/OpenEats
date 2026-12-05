@@ -151,7 +151,7 @@ def test_admin_can_view_order_counts(admin_client):
     assert counts == {
         "placed": 0,
         "preparing": 1,
-        "ready": 0,
+        "ready_for_delivery": 0,
         "out_for_delivery": 0,
         "delivered": 3,
         "cancelled": 1,
