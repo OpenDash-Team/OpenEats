@@ -204,6 +204,7 @@ Orders progress through `placed` → `preparing` → `ready_for_delivery` → `o
 | GET | `/api/v1/health` | `Checks if the API is running. Returns 200.` |
 | GET | `/api/v1/restaurants` | `Lists all active restaurants. Returns 200, 400 for an invalid sort_by field, 422 for invalid query parameters, or 500 if restaurant data is invalid.` |
 | GET | `/api/v1/restaurants?{query}` | `Lists active restaurants matching name=...&hasMenu=...&sort_by=...&sort_desc=.... Returns 200, 400 for an invalid sort_by field, 422 for invalid query parameters, or 500 if restaurant data is invalid.` |
+| GET | `/api/v1/restaurants/me` | `Lists restaurants managed by the signed-in owner, or all restaurants for an admin, including inactive restaurants. Returns 200 with a list, 401 if not signed in, or 403 if not an owner or admin.` |
 | GET | `/api/v1/restaurants/{restaurant_id}` | `Retrieves an active restaurant by ID. Returns 200, 404 if not found or inactive, or 500 if restaurant data contains invalid JSON.` |
 | POST | `/api/v1/restaurants` | `Creates a restaurant. Returns 201, 401 if not signed in, 403 if the account is not an owner, 409 if the same name and address already exist, or 422 for invalid input.` |
 | PATCH | `/api/v1/restaurants/{restaurant_id}` | `Updates only the fields sent. Returns 200, 401 if not signed in, 403 if not the restaurant owner, 404 for an unknown ID, 409 for a duplicate, or 422 for invalid input.` |
@@ -229,6 +230,7 @@ Orders progress through `placed` → `preparing` → `ready_for_delivery` → `o
 | POST | `/api/v1/orders/{order_id}/cancel` | `Cancels an eligible order. Customers may cancel their own placed orders; restaurant owners/admins may cancel orders through ready_for_delivery and must include a reason. A pending or assigned delivery is cancelled too. Returns 200, 401, 403, 404, or 409 if cancellation is not allowed, including after pickup.` |
 | POST | `/api/v1/checkout` | `Checks out the signed-in customer's cart: checks availability and prices again, saves the order, then closes the cart. Returns 201 with the order, 401 if not signed in or the account is deactivated, 403 if the account is not a customer, or 409 if checkout validation fails (for example, an empty cart, unavailable item, or missing delivery address).` |
 | GET | `/api/v1/drivers` | `Lists the drivers that can be assigned. Owner or admin only. Returns 200, 401, 403.` |
+| GET | `/api/v1/drivers/{driver_id}` | `Returns a driver's ID, name, and telephone number. Requires authentication. Returns 200, 401 if not signed in, or 404 if the driver is not found.` |
 | POST | `/api/v1/deliveries` | `Creates a delivery for a ready_for_delivery order, optionally with a driver. Restaurant owner or admin. Returns 201, 401, 403, 404 for an unknown order or driver, 409 if the order isn't ready for delivery or already has an active delivery.` |
 | GET | `/api/v1/deliveries/{delivery_id}` | `Returns a delivery. The order's customer, the restaurant owner or an admin. Returns 200, 401, 403, 404.` |
 | GET | `/api/v1/orders/{order_id}/delivery` | `Returns the delivery of an order, so a customer can follow it. Returns 200, 401, 403, 404 if there's no delivery yet.` |

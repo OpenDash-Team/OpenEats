@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 
-from ..core.dependencies import get_current_customer, get_delivery_service, require_owner_or_admin
+from ..core.dependencies import get_current_customer, get_delivery_service, get_driver_service, require_owner_or_admin
 from ..core.exceptions import (
     DeliveryNotFoundError,
     DriverNotFoundError,
@@ -13,6 +13,7 @@ from ..schemas.delivery import Delivery, DeliveryCreate, DeliveryProgress, Drive
 from ..schemas.driver import Driver
 from ..schemas.error import ErrorResponse
 from ..services.delivery_service import DeliveryService
+from ..services.driver_service import DriverService
 
 NOT_SIGNED_IN = {401: {"model": ErrorResponse, "description": "Not signed in"}}
 NOT_ALLOWED = {403: {"model": ErrorResponse, "description": "Not the restaurant's owner or an admin"}}
@@ -30,6 +31,22 @@ def create_delivery_routes(api: FastAPI | APIRouter):
         delivery_service: DeliveryService = Depends(get_delivery_service),
     ):
         return delivery_service.get_drivers()
+
+    @api.get(
+        "/drivers/{driver_id}",
+        response_model=Driver,
+        summary="Get a driver by ID",
+        responses={**NOT_SIGNED_IN, 404: {"model": ErrorResponse, "description": "Driver not found"}},
+    )
+    def get_driver(
+        driver_id: str,
+        _: Customer = Depends(get_current_customer),
+        driver_service: DriverService = Depends(get_driver_service),
+    ):
+        driver = driver_service.get_driver_by_id(driver_id)
+        if driver is None:
+            raise HTTPException(status_code=404, detail="Driver not found")
+        return driver
 
     @api.post(
         "/deliveries",

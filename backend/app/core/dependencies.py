@@ -16,6 +16,7 @@ from ..services.customer_service import CustomerService
 from ..services.restaurant_service import RestaurantService
 from ..services.order_service import OrderService
 from ..services.delivery_service import DeliveryService
+from ..services.driver_service import DriverService
 from ..repositories.delivery_repository import DeliveryRepository
 from ..repositories.driver_repository import DriverRepository
 from ..services.report_service import ReportService
@@ -154,6 +155,12 @@ def get_order_service(
 
 def get_driver_repository() -> DriverRepository:
     return DriverRepository(get_data_dir() / "drivers.json")
+
+
+def get_driver_service(
+    driver_repository: DriverRepository = Depends(get_driver_repository),
+) -> DriverService:
+    return DriverService(driver_repository)
 
 
 def get_delivery_service(

@@ -48,6 +48,25 @@ def order_status(client, order_id):
     return client.get(f"/api/v1/orders/{order_id}").json()["status"]
 
 
+def test_customer_can_get_driver_by_id(alex):
+    response = alex.get(f"/api/v1/drivers/{DRIVER}")
+
+    assert response.status_code == 200
+    assert response.json() == {"id": DRIVER, "name": "Dana Driver", "telephone": "+1-250-555-0161"}
+
+
+def test_unknown_driver_returns_404(alex):
+    response = alex.get("/api/v1/drivers/unknown-driver")
+
+    assert response.status_code == 404
+
+
+def test_get_driver_requires_authentication(client):
+    response = client.get(f"/api/v1/drivers/{DRIVER}")
+
+    assert response.status_code == 401
+
+
 def test_full_delivery_through_the_api(owner_client, alex, ready_order):
     created = owner_client.post("/api/v1/deliveries", json={"orderId": ready_order["id"]})
     assert created.status_code == 201
