@@ -1,5 +1,6 @@
 from ..repositories.restaurant_repository import RestaurantRepository
 from ..schemas.restaurant import Restaurant
+from ..schemas.customer import Customer, CustomerRole
 from ..schemas.menu_section import MenuSection
 from ..schemas.menu_item import MenuItem
 from ..schemas.menu_item_request import MenuItemCreate, MenuItemUpdate
@@ -48,6 +49,11 @@ class RestaurantService:
             for restaurant in self.repository.get_all_restaurants()
             if restaurant.ownerId == owner_id
         ]
+
+    def get_managed_restaurants(self, user: Customer) -> list[Restaurant]:
+        if user.role == CustomerRole.ADMIN:
+            return self.repository.get_all_restaurants()
+        return self.get_restaurants_by_owner(user.id)
 
     def create_restaurant(self, request: RestaurantCreate, owner_id: str) -> Restaurant:
         with self.repository.lock():

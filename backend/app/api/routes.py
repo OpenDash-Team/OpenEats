@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends, APIRouter, Path
 from json import JSONDecodeError
-from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_cart_service, require_owner, require_restaurant_owner, get_order_service, get_optional_authenticated_customer, get_order_repository
+from ..core.dependencies import get_restaurant_service, get_customer_service, get_current_customer, get_cart_service, require_owner, require_owner_or_admin, require_restaurant_owner, get_order_service, get_optional_authenticated_customer, get_order_repository
 from ..schemas.restaurant import Restaurant
 from ..schemas.restaurant_query import RestaurantQuery
 from ..services.restaurant_service import RestaurantService
@@ -114,28 +114,6 @@ def create_routes(api: FastAPI | APIRouter):
 
         except ValueError as e:
             raise HTTPException(status_code=404, detail=str(e))
-
-    @api.get("/restaurants/{restaurant_id}", response_model=Restaurant)
-    def get_restaurant(
-        restaurant_id: str,
-        current_customer: Customer | None = Depends(get_optional_authenticated_customer),
-    ):
-        restaurant_service = get_restaurant_service()
-    
-        try:
-            restaurant = restaurant_service.get_restaurant_by_id(restaurant_id)
-            if restaurant is None:
-                raise HTTPException(status_code=404, detail="Restaurant not found")
-            can_see_inactive = current_customer is not None and (
-                current_customer.role == CustomerRole.ADMIN
-                or (current_customer.role == CustomerRole.OWNER and restaurant.ownerId == current_customer.id)
-            )
-            if not restaurant.isActive and not can_see_inactive:
-                raise HTTPException(status_code=404, detail="Restaurant not found")
-            return restaurant
-        except JSONDecodeError:
-            raise HTTPException(status_code=500, detail="Invalid JSON data")
-
 
     @api.post(
         "/restaurants",
@@ -485,6 +463,40 @@ def create_routes(api: FastAPI | APIRouter):
         except OrderAccessDeniedError as e:
             raise HTTPException(status_code=403, detail=str(e))
     
+    @api.get(
+        "/restaurants/me",
+        response_model=list[Restaurant],
+        summary="Get restaurants managed by the current user",
+    )
+    def get_managed_restaurants_by_customer_id(
+        current_customer: Customer = Depends(require_owner_or_admin),
+        restaurant_service: RestaurantService = Depends(get_restaurant_service),
+    ):
+        return restaurant_service.get_managed_restaurants(current_customer)
+
+
+    @api.get("/restaurants/{restaurant_id}", response_model=Restaurant)
+    def get_restaurant(
+        restaurant_id: str,
+        current_customer: Customer | None = Depends(get_optional_authenticated_customer),
+    ):
+        restaurant_service = get_restaurant_service()
+    
+        try:
+            restaurant = restaurant_service.get_restaurant_by_id(restaurant_id)
+            if restaurant is None:
+                raise HTTPException(status_code=404, detail="Restaurant not found")
+            can_see_inactive = current_customer is not None and (
+                current_customer.role == CustomerRole.ADMIN
+                or (current_customer.role == CustomerRole.OWNER and restaurant.ownerId == current_customer.id)
+            )
+            if not restaurant.isActive and not can_see_inactive:
+                raise HTTPException(status_code=404, detail="Restaurant not found")
+            return restaurant
+        except JSONDecodeError:
+            raise HTTPException(status_code=500, detail="Invalid JSON data")
+
+
     @api.post(
         "/checkout",
         response_model=Order,
