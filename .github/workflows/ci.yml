@@ -26,7 +26,7 @@ jobs:
 
       - name: Set up sample testing data directory
         run: |
-          mv backend/sample-data backend/data
+          cp -r backend/sample-data backend/data
 
       - name: Configure JWT signing key
         run: |

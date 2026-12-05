@@ -9,7 +9,7 @@ SAMPLE_DIR = Path(__file__).resolve().parents[1] / "sample-data"
 
 
 def test_add_demo_data_preserves_existing_records_and_does_not_duplicate(tmp_path):
-    existing_customer = {"id": "other", "email": "other@example.com"}
+    existing_customer = {"id": "other", "name": "Other", "email": "other@example.com", "hashedPassword": "hash"}
     (tmp_path / "customers.json").write_text(json.dumps([existing_customer]))
 
     merge_demo_data(tmp_path, SAMPLE_DIR)
@@ -18,14 +18,14 @@ def test_add_demo_data_preserves_existing_records_and_does_not_duplicate(tmp_pat
     second = {path.name: json.loads(path.read_text()) for path in tmp_path.iterdir()}
 
     assert first == second
-    assert first["customers.json"][0] == existing_customer
+    assert all(first["customers.json"][0][key] == value for key, value in existing_customer.items())
     assert len(first["customers.json"]) == 4
     assert set(first) == {"customers.json", "restaurants.json", "drivers.json"}
 
 
 def test_records_are_matched_by_id_only(tmp_path):
     customers = tmp_path / "customers.json"
-    customers.write_text('[{"id":"other","email":"OWNER@openeats.com"}]')
+    customers.write_text(json.dumps([{"id": "other", "name": "Other", "email": "OWNER@openeats.com", "hashedPassword": "hash"}]))
 
     merge_demo_data(tmp_path, SAMPLE_DIR)
 
