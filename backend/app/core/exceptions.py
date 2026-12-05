@@ -46,6 +46,9 @@ class CheckoutPermissionError(CheckoutError):
 class OrderNotFoundError(Exception):
     """No order has the given ID."""
 
+class InvalidOrderStateError(Exception):
+    """The order isn't in a state that allows this change."""
+
 class DeliveryNotFoundError(Exception):
     """No delivery has the given ID."""
 

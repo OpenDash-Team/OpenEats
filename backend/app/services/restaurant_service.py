@@ -192,11 +192,11 @@ class RestaurantService:
             if restaurant.hasMenu is None:
                 raise ValueError(f"MenuItem with id '{menu_item_id}' is not found")
 
-            _, menu_item = self._find_menu_item(restaurant.hasMenu.hasMenuSection, menu_item_id,)
+            _, menu_item = self._find_menu_item(restaurant.hasMenu.hasMenuSection, menu_item_id)
 
             update_data = request.model_dump(exclude_unset=True)
 
-            updated_menu_item = MenuItem.model_validate({**menu_item.model_dump(), **update_data,})
+            updated_menu_item = MenuItem.model_validate({**menu_item.model_dump(), **update_data})
 
             for field in request.model_fields_set:
                 setattr(menu_item, field, getattr(updated_menu_item, field))

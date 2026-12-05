@@ -35,7 +35,7 @@ def create_delivery_routes(api: FastAPI | APIRouter):
         "/deliveries",
         response_model=Delivery,
         status_code=201,
-        summary="Create a delivery for a ready order",
+        summary="Create a delivery for a ready to be delivered order",
         responses={
             **NOT_SIGNED_IN, **NOT_ALLOWED,
             404: {"model": ErrorResponse, "description": "Order or driver not found"},

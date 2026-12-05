@@ -1,15 +1,14 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import StrEnum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from ..core.identifiers import generate_id
 
 
 class OrderStatus(StrEnum):
-    # placed -> preparing -> ready -> out_for_delivery -> delivered, cancelled only from placed
     PLACED = "placed"
     PREPARING = "preparing"
-    READY = "ready"
+    READY_FOR_DELIVERY = "ready_for_delivery"
     OUT_FOR_DELIVERY = "out_for_delivery"
     DELIVERED = "delivered"
     CANCELLED = "cancelled"
@@ -23,10 +22,31 @@ class OrderItem(BaseModel):
     lineTotal: Decimal = Field(ge=0)
 
 
+class OrderStatusChange(BaseModel):
+    status: OrderStatus
+    changedAt: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    actorId: str | None = None
+    actorRole: str | None = None
+    reason: str | None = Field(default=None, min_length=1, max_length=500)
+
+
+class OrderStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: OrderStatus
+
+
+class OrderCancellation(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reason: str | None = Field(default=None, min_length=1, max_length=500)
+
+
 class Order(BaseModel):
     id: str = Field(default_factory=generate_id, frozen=True)
     customerId: str
     restaurantId: str
+    restaurantName: str | None = Field(default=None, min_length=1, frozen=True) #backward compatibility with existing Milestone 2 data
     cartId: str
     items: list[OrderItem] = Field(min_length=1)
     currency: str = Field(min_length=3, max_length=3)
@@ -35,3 +55,29 @@ class Order(BaseModel):
     deliveryAddress: str = Field(min_length=1)
     createdAt: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     status: OrderStatus = OrderStatus.PLACED
+    completedAt: datetime | None = None
+    cancelledAt: datetime | None = None
+    statusHistory: list[OrderStatusChange] = Field(default_factory=list)
+
+    def record_status_change(
+        self,
+        status: OrderStatus,
+        actor_id: str | None = None,
+        actor_role: str | None = None,
+        reason: str | None = None,
+    ) -> None:
+        changed_at = datetime.now(timezone.utc)
+        self.status = status
+        self.statusHistory.append(
+            OrderStatusChange(
+                status=status,
+                changedAt=changed_at,
+                actorId=actor_id,
+                actorRole=actor_role,
+                reason=reason,
+            )
+        )
+        if status == OrderStatus.DELIVERED:
+            self.completedAt = changed_at
+        elif status == OrderStatus.CANCELLED:
+            self.cancelledAt = changed_at
