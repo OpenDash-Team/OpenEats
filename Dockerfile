@@ -31,6 +31,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the source code
 COPY backend/app/ ./backend/
+COPY backend/sample-data/ ./sample-data/
 
 # Copy the compiled frontend files
 COPY --from=frontend-build /frontend/dist ./frontend/

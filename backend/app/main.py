@@ -1,8 +1,14 @@
 from fastapi import FastAPI, APIRouter
 from pathlib import Path
+import os
 from .api.routes import create_routes
+from .demo_data import merge_demo_data
 
 def main():
+    if os.environ.get("ADD_DEMO_DATA", "false").lower() == "true":
+        root = Path(__file__).resolve().parents[1]
+        merge_demo_data(root / "data", root / "sample-data")
+
     app = FastAPI(
         docs_url="/api/v1/docs",
         redoc_url=None,
