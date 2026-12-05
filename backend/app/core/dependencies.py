@@ -18,6 +18,7 @@ from ..services.order_service import OrderService
 from ..services.delivery_service import DeliveryService
 from ..repositories.delivery_repository import DeliveryRepository
 from ..repositories.driver_repository import DriverRepository
+from ..services.report_service import ReportService
 
 
 def get_data_dir() -> Path:
@@ -101,6 +102,12 @@ def require_owner_or_admin(
 
     return current_customer
 
+def require_admin(current_customer: Customer = Depends(get_current_customer)) -> Customer:
+    if current_customer.role != CustomerRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin role required",)
+
+    return current_customer
+
 
 def require_restaurant_owner(
     restaurant_id: str,
@@ -156,3 +163,6 @@ def get_delivery_service(
     restaurant_service: RestaurantService = Depends(get_restaurant_service),
 ) -> DeliveryService:
     return DeliveryService(delivery_repository, order_repository, driver_repository, restaurant_service)
+
+def get_report_service(order_repository: OrderRepository = Depends(get_order_repository)) -> ReportService:
+    return ReportService(order_repository)
