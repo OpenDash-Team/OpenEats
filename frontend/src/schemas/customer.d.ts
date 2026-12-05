@@ -4,6 +4,6 @@ interface Customer {
     email: string;
     telephone: string | null;
     address: string | null;
-    role: "customer" | "owner";
+    role: import('./customerRole').CustomerRole;
     isActive: boolean;
 }

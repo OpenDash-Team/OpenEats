@@ -3,13 +3,13 @@ import { Button, Col, Form, Row } from 'react-bootstrap'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import AuthPageLayout from '../components/shared/AuthPageLayout'
 import PasswordField from '../components/shared/PasswordField'
-import useLoggedIn from '../hooks/useLoggedIn'
+import useCurrentUser from '../hooks/useCurrentUser'
 import { registerCustomer } from '../api/registerCustomer'
 import { login } from '../api/login'
 
 const RegisterPage = () => {
     const navigate = useNavigate();
-    const loginStatus = useLoggedIn();
+    const { status: loginStatus } = useCurrentUser();
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -44,8 +44,7 @@ const RegisterPage = () => {
 
         try {
             await login({ email: getValue('email'), password: getValue('password') });
-            localStorage.setItem('userMode', 'customer');
-            localStorage.setItem('restaurantId', '');
+            localStorage.removeItem('restaurantId');
             window.location.replace('/');
         } catch {
             void navigate('/login', { replace: true });

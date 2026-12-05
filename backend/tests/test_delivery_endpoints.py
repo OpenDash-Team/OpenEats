@@ -48,6 +48,33 @@ def order_status(client, order_id):
     return client.get(f"/api/v1/orders/{order_id}").json()["status"]
 
 
+@pytest.mark.parametrize("role", ["owner", "admin"])
+def test_owner_and_admin_can_get_driver_by_id(owner_client, sign_in_as, role):
+    user = owner_client if role == "owner" else sign_in_as(ADMIN)
+    response = user.get(f"/api/v1/drivers/{DRIVER}")
+
+    assert response.status_code == 200
+    assert response.json() == {"id": DRIVER, "name": "Dana Driver", "telephone": "+1-250-555-0161"}
+
+
+def test_customer_cannot_get_driver_by_id(alex):
+    response = alex.get(f"/api/v1/drivers/{DRIVER}")
+
+    assert response.status_code == 403
+
+
+def test_unknown_driver_returns_404(owner_client):
+    response = owner_client.get("/api/v1/drivers/unknown-driver")
+
+    assert response.status_code == 404
+
+
+def test_get_driver_requires_authentication(client):
+    response = client.get(f"/api/v1/drivers/{DRIVER}")
+
+    assert response.status_code == 401
+
+
 def test_full_delivery_through_the_api(owner_client, alex, ready_order):
     created = owner_client.post("/api/v1/deliveries", json={"orderId": ready_order["id"]})
     assert created.status_code == 201

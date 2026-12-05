@@ -1,5 +1,15 @@
 const API_VERSION = 1;
 
+export class ApiError extends Error {
+    readonly status: number;
+
+    constructor(message: string, status: number) {
+        super(message);
+        this.name = 'ApiError';
+        this.status = status;
+    }
+}
+
 function errorMessage(detail: unknown, status: number): string {
     if (typeof detail === "string") return detail;
 
@@ -30,11 +40,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (!response.ok) {
         if (response.status === 401 && token && headers.get("Authorization") === `Bearer ${token}` && localStorage.getItem("token") === token) {
             localStorage.removeItem("token");
-            localStorage.removeItem("userMode");
             window.dispatchEvent(new Event("session-expired"));
         }
         const body = await response.json().catch(() => null);
-        throw new Error(errorMessage(body?.detail, response.status));
+        throw new ApiError(errorMessage(body?.detail, response.status), response.status);
     }
 
     return response.status === 204 ? undefined as T : response.json() as Promise<T>;

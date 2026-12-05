@@ -3,9 +3,8 @@ import { Button, Form } from 'react-bootstrap'
 import { Link, Navigate } from 'react-router-dom'
 import AuthPageLayout from '../components/shared/AuthPageLayout'
 import PasswordField from '../components/shared/PasswordField'
-import useLoggedIn from '../hooks/useLoggedIn'
+import useCurrentUser from '../hooks/useCurrentUser'
 import { login } from '../api/login'
-import { fetchCustomer } from '../api/fetchCustomer'
 
 import "./LoginPage.css";
 
@@ -16,7 +15,7 @@ type DemoAccount = {
 }
 
 const LoginPage = () => {
-    const loginStatus = useLoggedIn();
+    const { status: loginStatus } = useCurrentUser();
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("");
     const [error, setError] = useState('');
@@ -29,10 +28,7 @@ const LoginPage = () => {
 
         try {
             await login({ email, password });
-            const customer = await fetchCustomer();
-            console.log(customer);
-            localStorage.setItem("userMode", customer.role === "owner" ? "restaurant" : "customer");
-            localStorage.setItem("restaurantId", "");
+            localStorage.removeItem("restaurantId");
             window.location.replace("/");
         } catch (cause) {
             setError((cause instanceof Error && cause.message) ? cause.message : "Could not sign in.")
@@ -43,6 +39,7 @@ const LoginPage = () => {
     const demoAccounts: DemoAccount[] = [
         {role: "Customer", email: "customer@openeats.com", password: "password123"},
         {role: "Owner", email: "owner@openeats.com", password: "password123"},
+        {role: "Admin", email: "admin@openeats.com", password: "password123"},
     ]
 
     const selectDemoAccount = (account: DemoAccount) => {

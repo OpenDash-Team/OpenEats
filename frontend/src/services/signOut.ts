@@ -6,7 +6,6 @@ export const signOut = async () => {
     } catch {
         // The local token is cleared even if the request fails.
     }
-    localStorage.setItem('userMode', '');
     localStorage.removeItem('restaurantId');
     window.location.replace('/login');
 }

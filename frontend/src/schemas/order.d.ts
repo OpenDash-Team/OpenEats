@@ -10,5 +10,5 @@ interface Order {
     total: string;
     deliveryAddress: string;
     createdAt: string;
-    status: "placed" | "preparing" | "ready" | "out_for_delivery" | "delivered" | "cancelled";
+    status: "placed" | "preparing" | "ready" | "ready_for_delivery" | "out_for_delivery" | "delivered" | "cancelled";
 }

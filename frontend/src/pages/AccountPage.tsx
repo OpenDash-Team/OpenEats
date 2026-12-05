@@ -78,7 +78,6 @@ const AccountPage = () => {
         try {
             await deleteCustomer();
             localStorage.removeItem('token');
-            localStorage.removeItem('userMode');
             localStorage.removeItem('restaurantId');
             window.location.replace('/login');
         } catch (cause) {
