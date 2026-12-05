@@ -26,6 +26,9 @@ class OrderRepository(JsonRepository[Order]):
         orders = self.get_all_orders()
         return [order for order in orders if order.customerId == customer_id]
 
+    def get_orders_by_restaurant(self, restaurant_id: str) -> list[Order]:
+        return [order for order in self.get_all_orders() if order.restaurantId == restaurant_id]
+
     def get_order_by_cart_id(self, cart_id: str) -> Order | None:
         orders = self.get_all_orders()
         for order in orders:

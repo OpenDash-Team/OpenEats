@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from backend.app.core.exceptions import InvalidOrderStateError, OrderAccessDeniedError
+from backend.app.core.exceptions import InvalidOrderStateError, OrderAccessDeniedError, RestaurantNotFoundError
 from backend.app.repositories.order_repository import OrderRepository
 from backend.app.repositories.delivery_repository import DeliveryRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
@@ -70,6 +70,22 @@ def order_setup(tmp_path):
         order_repository, RestaurantService(restaurant_repository), delivery_repository
     )
     return service, order_repository, delivery_repository
+
+
+def test_get_orders_by_restaurant_checks_access_and_filters_orders(order_setup):
+    service, repository, _ = order_setup
+    other_order = make_order(OrderStatus.DELIVERED).model_copy(update={"id": "other", "restaurantId": "other-restaurant"})
+    repository.save_orders([make_order(), other_order])
+
+    for user in (make_customer("owner123", CustomerRole.OWNER), make_customer("admin", CustomerRole.ADMIN)):
+        assert [order.id for order in service.get_orders_by_restaurant("restaurant123", user)] == ["order123"]
+
+    for user in (make_customer("other", CustomerRole.OWNER), make_customer("customer123", CustomerRole.CUSTOMER)):
+        with pytest.raises(OrderAccessDeniedError):
+            service.get_orders_by_restaurant("restaurant123", user)
+
+    with pytest.raises(RestaurantNotFoundError):
+        service.get_orders_by_restaurant("missing", make_customer("admin", CustomerRole.ADMIN))
 
 
 def test_owner_advances_order_only_through_allowed_states(order_setup):

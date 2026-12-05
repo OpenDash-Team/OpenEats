@@ -95,6 +95,26 @@ def app():
     test_app.dependency_overrides.clear()
 
 
+def test_get_restaurant_orders_requires_owner_or_admin(app, tmp_path):
+    repository = OrderRepository(tmp_path / "orders.json")
+    repository.save_orders([make_order("customer123", "order123"), make_order("customer123", "other", "other-restaurant")])
+    app.dependency_overrides[get_order_repository] = lambda: repository
+    app.dependency_overrides[get_restaurant_service] = lambda: FakeRestaurantService([make_restaurant("restaurant123", "owner123")])
+    client = TestClient(app)
+
+    assert client.get("/api/v1/restaurants/restaurant123/orders").status_code == 401
+    for user in (make_customer("owner123", CustomerRole.OWNER), make_customer("admin", CustomerRole.ADMIN)):
+        app.dependency_overrides[get_current_customer] = lambda: user
+        response = client.get("/api/v1/restaurants/restaurant123/orders")
+        assert response.status_code == 200
+        assert [order["id"] for order in response.json()] == ["order123"]
+    for user in (make_customer("other", CustomerRole.OWNER), make_customer("customer123")):
+        app.dependency_overrides[get_current_customer] = lambda: user
+        assert client.get("/api/v1/restaurants/restaurant123/orders").status_code == 403
+    app.dependency_overrides[get_current_customer] = lambda: make_customer("admin", CustomerRole.ADMIN)
+    assert client.get("/api/v1/restaurants/missing/orders").status_code == 404
+
+
 def test_get_order_by_id_requires_customer_or_restaurant_owner_access(app):
     order = make_order("customer123", "order123")
     app.dependency_overrides[get_order_repository] = lambda: FakeOrderRepository([order])

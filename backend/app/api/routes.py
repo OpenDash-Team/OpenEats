@@ -465,6 +465,28 @@ def create_routes(api: FastAPI | APIRouter):
         except OrderAccessDeniedError as e:
             raise HTTPException(status_code=403, detail=str(e))
 
+    @api.get(
+        "/restaurants/{restaurant_id}/orders",
+        response_model=list[Order],
+        summary="Get orders for a restaurant",
+        responses={
+            401: {"model": ErrorResponse, "description": "Not signed in"},
+            403: {"model": ErrorResponse, "description": "Owner or admin access required"},
+            404: {"model": ErrorResponse, "description": "Restaurant not found"},
+        },
+    )
+    def get_orders_by_restaurant_id(
+        restaurant_id: str,
+        current_customer: Customer = Depends(get_current_customer),
+        order_service: OrderService = Depends(get_order_service),
+    ):
+        try:
+            return order_service.get_orders_by_restaurant(restaurant_id, current_customer)
+        except OrderAccessDeniedError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except RestaurantNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+
     @api.patch(
         "/orders/{order_id}/status",
         response_model=Order,
